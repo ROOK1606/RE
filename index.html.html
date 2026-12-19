@@ -53,11 +53,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),#754cff);font-weight:800;overflow:hidden;flex-shrink:0}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .player .status{margin-left:auto;font-size:11px;color:var(--green)}
-.player.dead{opacity:.55}
-.player.dead .status{color:var(--red)}
 .notice{background:#372047;border:1px solid #754b7b;border-radius:13px;padding:12px;color:#f8dff6;margin:12px 0}
 .timer{font-size:clamp(38px,8vw,58px);font-weight:800;color:var(--yellow);text-align:center;line-height:1}
-.timer.low{color:var(--red);animation:pulse .8s infinite alternate}
+.timer.low,.guess-timer.low{color:var(--red);animation:pulse .8s infinite alternate}
+.guess-timer{font-size:28px;font-weight:800;color:var(--cyan);margin:6px 0 8px}
 @keyframes pulse{to{transform:scale(1.06)}}
 .myword{font-size:clamp(24px,5vw,40px);font-weight:800;color:var(--yellow);filter:blur(8px);user-select:none}
 .wordcard{background:linear-gradient(145deg,#44224e,#211638);border:1px solid #a34c91;border-radius:16px;padding:13px;text-align:center}
@@ -72,8 +71,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 .modehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .modehead h3{margin:0}
 .mode-options{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.mode-choice{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:11px;background:#302044;border:1px solid #634477;color:#fff;font-size:13px;cursor:pointer;transition:.12s;user-select:none}
-.mode-choice:hover{border-color:var(--cyan)}
+.mode-choice{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:11px;background:#302044;border:1px solid #634477;color:#fff;font-size:13px;cursor:pointer;user-select:none}
 .mode-choice.active{background:#43265d;border-color:var(--yellow)}
 .mode-choice input{width:auto;accent-color:#ff4fa3;cursor:pointer}
 .mode-choice .cnt{color:var(--cyan);font-size:11px}
@@ -82,13 +80,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 .scoretable th{color:var(--yellow);font-weight:500}
 .scoretable td:last-child,.scoretable th:last-child{text-align:right}
 .modalback{position:fixed;inset:0;background:#08040dcc;display:grid;place-items:center;padding:18px;z-index:5}
-.modal{width:min(470px,100%);background:#28183e;border:1px solid #8a4c8d;border-radius:20px;padding:22px;box-shadow:0 20px 80px #0009}
-.modal h2{margin-top:0}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;color:#24112f;padding:10px 18px;border-radius:99px;z-index:10;font-weight:600;box-shadow:0 8px 25px #0008;max-width:90vw;text-align:center}
+.modal{width:min(470px,100%);background:#28183e;border:1px solid #8a4c8d;border-radius:20px;padding:22px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;color:#24112f;padding:10px 18px;border-radius:99px;z-index:10;font-weight:600}
 .footer{text-align:center;color:#9988aa;font-size:12px;margin-top:24px}
 .online{color:var(--green)}
 @media(max-width:780px){.authrow{grid-template-columns:1fr}}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:14px 12px 36px}.panel{padding:16px}.top{margin-bottom:12px}.actions button{flex:1}.roomcode{font-size:21px}}
+@media(max-width:650px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -99,7 +96,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
   </header>
 
   <section id="home">
-    <!-- กล่องล็อกอิน Supabase -->
     <div class="panel authbar" id="authBox">
       <div id="authLoggedOut">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
@@ -107,25 +103,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
             <h3 style="margin:0">🔐 เข้าสู่ระบบ (ไม่บังคับ — เล่นแบบ Guest ได้)</h3>
             <div class="small">ล็อกอินเพื่อบันทึกคะแนนรวมและหมวดคำส่วนตัวลงฐานข้อมูล</div>
           </div>
-          <button type="button" class="google" id="googleLoginBtn">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/></svg>
-            เข้าสู่ระบบด้วย Google
-          </button>
+          <button type="button" class="google" id="googleLoginBtn">เข้าสู่ระบบด้วย Google</button>
         </div>
         <div class="authrow">
-          <input id="authEmail" type="email" placeholder="อีเมล (เช่น player@email.com)">
+          <input id="authEmail" type="email" placeholder="อีเมล">
           <input id="authPassword" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)">
           <button type="button" class="secondary" id="emailLoginBtn">ล็อกอิน</button>
           <button type="button" class="secondary" id="emailSignupBtn">สมัครสมาชิก</button>
         </div>
         <div id="authMsg" class="small" style="margin-top:8px"></div>
       </div>
-
       <div id="authLoggedIn" class="userbar hidden">
         <div class="userchip">
           <div class="avatar" id="userAvatar">?</div>
           <div>
-            <div><strong id="userDisplayName">ผู้เล่น</strong> <span class="tag" style="margin-left:6px">ออนไลน์บัญชี</span></div>
+            <div><strong id="userDisplayName">ผู้เล่น</strong> <span class="tag">ออนไลน์บัญชี</span></div>
             <div class="small" id="userEmail"></div>
           </div>
         </div>
@@ -145,29 +137,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
     <div class="grid">
       <div class="panel">
         <h2>🎤 สร้างห้องใหม่</h2>
-        <div class="field">
-          <label>ชื่อที่ใช้ในเกม</label>
-          <input id="hostName" maxlength="18" placeholder="ใส่ชื่อของคุณ">
-        </div>
+        <div class="field"><label>ชื่อที่ใช้ในเกม</label><input id="hostName" maxlength="18" placeholder="ใส่ชื่อของคุณ"></div>
         <button id="createBtn">สร้างห้อง</button>
       </div>
       <div class="panel">
         <h2>🚪 เข้าร่วมห้อง</h2>
-        <div class="field">
-          <label>ชื่อที่ใช้ในเกม</label>
-          <input id="joinName" maxlength="18" placeholder="ใส่ชื่อของคุณ">
-        </div>
-        <div class="field">
-          <label>รหัสห้อง 5 ตัว</label>
-          <input id="joinCode" maxlength="5" placeholder="เช่น A7K2P" style="text-transform:uppercase;letter-spacing:4px">
-        </div>
+        <div class="field"><label>ชื่อที่ใช้ในเกม</label><input id="joinName" maxlength="18" placeholder="ใส่ชื่อของคุณ"></div>
+        <div class="field"><label>รหัสห้อง 5 ตัว</label><input id="joinCode" maxlength="5" placeholder="เช่น A7K2P" style="text-transform:uppercase;letter-spacing:4px"></div>
         <button id="joinBtn">เข้าร่วมห้อง</button>
       </div>
-    </div>
-
-    <div class="panel" style="margin-top:14px">
-      <h3>📣 กติกาสั้น ๆ</h3>
-      <div class="muted">เล่นทั้งหมด 5 รอบ · พูดคำตัวเองแล้วกด “ยอมแพ้” · ถ้าถูกหลอกให้พูด เลือกชื่อคนคิล · เมื่อหมดเวลา ผู้รอดชีวิตทายคำตัวเองเพื่อรับแต้ม</div>
     </div>
   </section>
 
@@ -177,21 +155,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
         <div>
           <div class="eyebrow">WAITING ROOM</div>
           <h2>ห้องของคุณ</h2>
-          <div class="muted">ส่งรหัสนี้ให้เพื่อนเพื่อเข้าร่วม</div>
           <div class="roomcode" id="roomCodeDisplay">-----</div>
         </div>
         <div class="pill" id="connectionStatus">กำลังเชื่อมต่อ</div>
       </div>
-      <div class="notice">ผู้เล่นต้องอยู่ใน Discord เพื่อพูดคุยกัน เกมนี้ไม่มีระบบไมโครโฟน</div>
       <div class="modebox">
         <div class="modehead">
           <h3>🎛️ ติ๊กเลือกหมวดคำที่อยากเล่น</h3>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div style="display:flex;gap:6px">
             <button type="button" class="secondary tiny" id="selectAllCatsBtn">✓ เลือกทั้งหมด</button>
             <button type="button" class="secondary tiny" id="clearAllCatsBtn">✕ ล้างที่เลือก</button>
           </div>
         </div>
-        <p class="small" style="margin:0 0 6px">ติ๊กได้หลายหมวด ระบบจะสุ่มคำจากหมวดที่คุณเลือกเท่านั้น หากไม่ติ๊กเลยจะใช้ทุกหมวดให้อัตโนมัติ</p>
         <div id="modeOptions" class="mode-options"></div>
         <div id="modeSummary" class="small" style="margin-top:10px;color:var(--cyan)"></div>
       </div>
@@ -202,7 +177,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
         <button class="secondary" id="manageCatsBtn">⚙ จัดการหมวดหมู่และคำ</button>
         <button class="secondary" id="leaveBtn">ออกจากห้อง</button>
       </div>
-      <p class="small">เริ่มได้เมื่อมีผู้เล่นอย่างน้อย 2 คน · เฉพาะเจ้าของห้องเริ่มเกมและแก้ไขคลังคำได้</p>
     </div>
   </section>
 
@@ -214,13 +188,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
         <span class="tag" id="hostLabel">ห้องออนไลน์</span>
       </div>
       <div class="timer" id="timer">03:00</div>
-      <div class="small" style="text-align:center;margin:5px 0 16px">เวลาที่เหลือในรอบนี้</div>
-      <div class="notice" id="gameNotice">จำไว้: ห้ามพูดคำของตัวเอง!</div>
       <div class="grid">
         <div class="wordcard mine">
           <small>คำต้องห้ามของคุณ · ห้ามเปิดดู</small>
           <div class="myword">???????</div>
-          <small>คำนี้จะถูกเฉลยเมื่อคุณตายหรือจบรอบ</small>
         </div>
         <div class="wordcard">
           <small>สถานะของคุณ</small>
@@ -230,10 +201,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
       </div>
       <h3 style="margin-top:20px">👀 คำต้องห้ามของผู้เล่นคนอื่น</h3>
       <div id="wordGrid" class="wordgrid"></div>
-      <div class="actions">
-        <button class="danger" id="dieBtn">☠ ยอมแพ้ / ฉันตาย</button>
-      </div>
-      <p class="small">เมื่อคุณพูดคำต้องห้าม ให้กดปุ่มยอมแพ้ทันที เพื่อให้คะแนนและสถานะถูกบันทึก</p>
+      <div class="actions"><button class="danger" id="dieBtn">☠ ยอมแพ้ / ฉันตาย</button></div>
     </div>
   </section>
 
@@ -245,7 +213,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
         <p id="roundEndReason"></p>
       </div>
       <div id="guessArea" class="notice hidden">
-        <b>🎯 ทายคำต้องห้ามของคุณ</b>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <b>🎯 ทายคำต้องห้ามของคุณ</b>
+          <div class="guess-timer" id="guessTimer">01:30</div>
+        </div>
         <div class="field"><input id="guessInput" placeholder="พิมพ์คำต้องห้ามของคุณ"></div>
         <button id="guessBtn">ส่งคำตอบ</button>
         <div id="guessFeedback" class="small" style="margin-top:8px"></div>
@@ -276,666 +247,309 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
       </div>
     </div>
   </section>
-
   <div class="footer">ห้ามพูด! · เล่นอย่างสร้างสรรค์ เคารพกติกา และสนุกไปด้วยกัน</div>
 </div>
-
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
-
 <script>
 (()=>{'use strict';
-// =====================================================
-// ตั้งค่า Supabase (ใส่ Project URL และ Publishable Key เรียบร้อยแล้ว)
-// =====================================================
-const SUPABASE_URL = 'https://yelmlgcepfvkzjkkfieb.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_WMhsJRSAbt8ZR7EIJ3RxWg_ARI8hpBk';
-
-const hasSupabaseConfig = window.supabase && SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('YOUR_');
-const sb = hasSupabaseConfig ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-let currentUser = null;
-let currentProfile = null;
-let savedScoresForMatch = false;
-
-const DEFAULT_CATEGORIES = [
+const SUPABASE_URL='https://yelmlgcepfvkzjkkfieb.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_WMhsJRSAbt8ZR7EIJ3RxWg_ARI8hpBk';
+const sb=(window.supabase&&SUPABASE_URL.startsWith('http')&&SUPABASE_ANON_KEY)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const DEFAULT_CATEGORIES=[
   {name:'อาหาร',words:['ผัดไทย','ส้มตำ','ชานม','พิซซ่า','กะเพรา','หมูกระทะ','ไอศกรีม','ซูชิ','ข้าวมันไก่','ทุเรียน','มะม่วง','ขนมปัง'],isLocal:true},
   {name:'สิ่งของ',words:['โทรศัพท์','หมอน','รองเท้า','แว่นตา','กระเป๋า','นาฬิกา','ร่ม','กุญแจ','พัดลม','ดินสอ','กระจก','ผ้าห่ม'],isLocal:true},
   {name:'สถานที่',words:['โรงเรียน','ทะเล','สนามบิน','โรงพยาบาล','ตลาด','ห้องสมุด','สวนสนุก','วัด','โรงหนัง','ร้านกาแฟ','สถานีรถไฟ','ภูเขา'],isLocal:true},
-  {name:'บันเทิง',words:['หนังผี','การ์ตูน','นักร้อง','เกม','ซีรีส์','คอนเสิร์ต','ไอดอล','ฟุตบอล','เต้น','ร้องเพลง','ยูทูบ','ละคร'],isLocal:true},
-  {name:'คำติดปาก',words:['ที่','เป็น','ไม่','ได้','มี','ฉัน','คุณ','เขา','เรา','มัน','ใน','ของ','และ','จะ','กับ','ให้','ไป','มา','ทำ','รู้','คิด','เห็น','บอก','พูด','ถาม','ตอบ','อยาก','ชอบ','รัก','ดี','มาก','น้อย','ใหญ่','เล็ก','ใหม่','เก่า','จริง','ใช่','ไหม','อะไร','ใคร','ที่ไหน','เมื่อไหร่','ทำไม','อย่างไร','นี้','นั้น','โน้น','นี่','นั่น','คน','บ้าน','งาน','เงิน','เวลา','วัน','ปี','เดือน','เช้า','เย็น','คืน','วันนี้','พรุ่งนี้','เมื่อวาน','ตอนนี้','เดี๋ยวนี้','ก่อน','หลัง','บน','ล่าง','หน้า','ซ้าย','ขวา','ใกล้','ไกล','เร็ว','ช้า','ยาก','ง่าย','ถูก','ผิด','เหมือน','ต่าง','ทั้งหมด','บาง','ทุก','หลาย','นิดหน่อย','ก็','แต่','หรือ','เพราะ','ถ้า','เมื่อ','จนถึง','ด้วย','เพื่อ'],isLocal:true}
+  {name:'บันเทิง',words:['หนังผี','การ์ตูน','นักร้อง','เกม','ซีรีส์','คอนเสิร์ต','ไอดอล','ฟุตบอล','เต้น','ร้องเพลง','ยูทูบ','ละคร'],isLocal:true}
 ];
-
 const $=id=>document.getElementById(id);
 const $$=sel=>Array.from(document.querySelectorAll(sel));
-
-let peer=null,conn=null,isHost=false,roomCode='',myId='',myName='',players=[],round=0,phase='home',roundDuration=180,remaining=180,timerHandle=null,wordsByPlayer={};
-let categories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-let roundResults={},joining=false;
-
+let currentUser=null,currentProfile=null,savedScoresForMatch=false;
+let peer=null,conn=null,isHost=false,roomCode='',myId='',players=[],round=0,phase='home',roundDuration=180,remaining=180,timerHandle=null,guessDuration=90,guessRemaining=90,guessTimerHandle=null,wordsByPlayer={};
+let categories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),roundResults={},joining=false;
 function show(id){['home','lobby','game','roundEnd','final'].forEach(x=>$(x).classList.toggle('hidden',x!==id));phase=id}
 function toast(s){$('toastRoot').innerHTML='<div class="toast">'+esc(s)+'</div>';setTimeout(()=>$('toastRoot').innerHTML='',2600)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function code(){return Math.random().toString(36).slice(2,7).toUpperCase()}
 function uid(){return Math.random().toString(36).slice(2,10)}
 function me(){return players.find(p=>p.id===myId)}
-
-// =====================================================
-// ส่วนจัดการ Authentication & Profile (Supabase)
-// =====================================================
-function setAuthMsg(msg, isErr=false){
-  const el = $('authMsg');
-  if(!el) return;
-  el.textContent = msg || '';
-  el.style.color = isErr ? 'var(--red)' : 'var(--green)';
-}
-
+function setAuthMsg(msg,isErr=false){const el=$('authMsg');if(!el)return;el.textContent=msg||'';el.style.color=isErr?'var(--red)':'var(--green)'}
 function updateAuthUI(){
   if(currentUser){
-    $('authLoggedOut').classList.add('hidden');
-    $('authLoggedIn').classList.remove('hidden');
-    const displayName = currentProfile?.username || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || (currentUser.email||'ผู้เล่น').split('@')[0];
-    const avatarUrl = currentProfile?.avatar_url || currentUser.user_metadata?.avatar_url || '';
-    $('userDisplayName').textContent = displayName;
-    $('userEmail').textContent = currentUser.email || '';
-    $('userAvatar').innerHTML = avatarUrl ? `<img src="${esc(avatarUrl)}" alt="avatar">` : esc((displayName[0]||'?').toUpperCase());
-    if(!$('hostName').value.trim()) $('hostName').value = displayName.slice(0,18);
-    if(!$('joinName').value.trim()) $('joinName').value = displayName.slice(0,18);
-  } else {
-    $('authLoggedOut').classList.remove('hidden');
-    $('authLoggedIn').classList.add('hidden');
-  }
+    $('authLoggedOut').classList.add('hidden');$('authLoggedIn').classList.remove('hidden');
+    const name=currentProfile?.username||currentUser.user_metadata?.full_name||(currentUser.email||'ผู้เล่น').split('@')[0];
+    $('userDisplayName').textContent=name;$('userEmail').textContent=currentUser.email||'';
+    if(!$('hostName').value.trim())$('hostName').value=name.slice(0,18);
+    if(!$('joinName').value.trim())$('joinName').value=name.slice(0,18);
+  }else{$('authLoggedOut').classList.remove('hidden');$('authLoggedIn').classList.add('hidden')}
 }
-
 async function ensureProfile(user){
-  if(!sb || !user) return null;
-  try {
-    const { data: existing, error: selErr } = await sb
-      .from('profiles')
-      .select('id, username, avatar_url')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if(selErr) throw selErr;
-    if(existing){
-      currentProfile = existing;
-      return existing;
-    }
-
-    const fallbackName = (user.user_metadata?.full_name || user.user_metadata?.name || (user.email||'ผู้เล่น').split('@')[0]).slice(0,18);
-    const avatarUrl = user.user_metadata?.avatar_url || null;
-    const { data: created, error: insErr } = await sb
-      .from('profiles')
-      .insert([{ id: user.id, username: fallbackName, avatar_url: avatarUrl }])
-      .select('id, username, avatar_url')
-      .single();
-
-    if(insErr) throw insErr;
-    currentProfile = created;
-    return created;
-  } catch (err) {
-    console.warn('ensureProfile error:', err.message);
-    return null;
-  }
+  if(!sb||!user)return;
+  try{
+    const {data}=await sb.from('profiles').select('id,username,avatar_url').eq('id',user.id).maybeSingle();
+    if(data){currentProfile=data;return}
+    const name=(user.user_metadata?.full_name||(user.email||'ผู้เล่น').split('@')[0]).slice(0,18);
+    const {data:ins}=await sb.from('profiles').insert([{id:user.id,username:name,avatar_url:user.user_metadata?.avatar_url||null}]).select().single();
+    currentProfile=ins||null;
+  }catch(_e){}
 }
-
-async function handleSignedIn(user){
-  currentUser = user;
-  if(user){
-    await ensureProfile(user);
-    updateAuthUI();
-    await loadCustomCategoriesFromDB();
-  } else {
-    currentProfile = null;
-    updateAuthUI();
-  }
-}
-
+async function handleSignedIn(user){currentUser=user;if(user)await ensureProfile(user);else currentProfile=null;updateAuthUI();await loadCustomCategoriesFromDB()}
 async function initAuth(){
-  if(!sb){
-    setAuthMsg('ยังไม่ได้ใส่ SUPABASE_ANON_KEY ในไฟล์ index.html (สามารถเล่นแบบ Guest ได้ปกติ)', false);
-    return;
-  }
-  try {
-    const { data } = await sb.auth.getSession();
-    await handleSignedIn(data?.session?.user || null);
-    sb.auth.onAuthStateChange(async (_event, session) => {
-      await handleSignedIn(session?.user || null);
-    });
-  } catch (err) {
-    console.warn('initAuth error:', err.message);
-  }
+  if(!sb)return;
+  const {data}=await sb.auth.getSession();
+  await handleSignedIn(data?.session?.user||null);
+  sb.auth.onAuthStateChange((_e,s)=>handleSignedIn(s?.user||null));
 }
-
-async function signInWithGoogle(){
-  if(!sb) return toast('กรุณาใส่ SUPABASE_ANON_KEY ในโค้ดก่อนใช้งานล็อกอิน');
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin }
-  });
-  if(error) setAuthMsg('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + error.message, true);
-}
-
-async function signInWithEmail(){
-  if(!sb) return toast('กรุณาใส่ SUPABASE_ANON_KEY ในโค้ดก่อนใช้งานล็อกอิน');
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
-  if(!email || !password) return setAuthMsg('กรุณากรอกอีเมลและรหัสผ่าน', true);
-  setAuthMsg('กำลังเข้าสู่ระบบ...');
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if(error) setAuthMsg('ล็อกอินไม่สำเร็จ: ' + error.message, true);
-  else { setAuthMsg('เข้าสู่ระบบสำเร็จ'); toast('เข้าสู่ระบบแล้ว'); }
-}
-
-async function signUpWithEmail(){
-  if(!sb) return toast('กรุณาใส่ SUPABASE_ANON_KEY ในโค้ดก่อนใช้งานสมัครสมาชิก');
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
-  if(!email || password.length < 6) return setAuthMsg('กรุณากรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัวอักษร', true);
-  setAuthMsg('กำลังสมัครสมาชิก...');
-  const { data, error } = await sb.auth.signUp({ email, password });
-  if(error) setAuthMsg('สมัครสมาชิกไม่สำเร็จ: ' + error.message, true);
-  else if(data?.session) { setAuthMsg('สมัครและเข้าสู่ระบบสำเร็จ!'); toast('สมัครสมาชิกสำเร็จ'); }
-  else setAuthMsg('สมัครสมาชิกสำเร็จ กรุณาเช็กอีเมลเพื่อยืนยันบัญชี');
-}
-
-async function signOutUser(){
-  if(!sb) return;
-  await sb.auth.signOut();
-  toast('ออกจากระบบแล้ว');
-}
-
-// =====================================================
-// ส่วนจัดการ custom_categories (Supabase)
-// =====================================================
-function parseWordsFromCategoryRow(row){
-  if(Array.isArray(row.words)) return row.words.map(x=>String(x).trim()).filter(Boolean);
-  const raw = String(row.description || '').trim();
-  if(!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if(Array.isArray(parsed)) return parsed.map(x=>String(x).trim()).filter(Boolean);
-  } catch(_e){}
-  return raw.split(',').map(x=>x.trim()).filter(Boolean);
-}
-
 async function loadCustomCategoriesFromDB(){
-  if(!sb) return;
-  try {
-    let query = sb.from('custom_categories').select('id, owner_id, title, description, is_public');
-    if(currentUser){
-      query = query.or(`is_public.eq.true,owner_id.eq.${currentUser.id}`);
-    } else {
-      query = query.eq('is_public', true);
-    }
-    const { data, error } = await query;
-    if(error) throw error;
-
-    const merged = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-    if(Array.isArray(data)){
-      data.forEach(row => {
-        const name = String(row.title || '').trim();
-        const words = parseWordsFromCategoryRow(row);
-        if(!name || !words.length) return;
-        const idx = merged.findIndex(c => c.name === name);
-        const catObj = { id: row.id, owner_id: row.owner_id, name, words, is_public: row.is_public !== false, isLocal: false };
-        if(idx >= 0) merged[idx] = catObj;
-        else merged.push(catObj);
-      });
-    }
-    categories = merged;
-    if(phase === 'lobby'){
-      if(isHost) hostState();
-      else updateLobby();
-    }
-  } catch (err) {
-    console.warn('loadCustomCategoriesFromDB error:', err.message);
-  }
+  if(!sb)return;
+  try{
+    let q=sb.from('custom_categories').select('id,owner_id,title,description,is_public');
+    q=currentUser?q.or(`is_public.eq.true,owner_id.eq.${currentUser.id}`):q.eq('is_public',true);
+    const {data}=await q;
+    const merged=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    (data||[]).forEach(r=>{
+      const words=(r.description||'').split(',').map(x=>x.trim()).filter(Boolean);
+      if(!r.title||!words.length)return;
+      const i=merged.findIndex(c=>c.name===r.title);
+      const item={id:r.id,owner_id:r.owner_id,name:r.title,words,isLocal:false};
+      if(i>=0)merged[i]=item;else merged.push(item);
+    });
+    categories=merged;
+    if(phase==='lobby')(isHost?hostState():updateLobby());
+  }catch(_e){}
 }
-
-async function saveCategoriesToDB(nextCategories){
-  if(!sb || !currentUser) return;
-  try {
-    const rowsToUpsert = nextCategories
-      .filter(c => !c.isLocal || c.modified)
-      .map(c => {
-        const row = {
-          owner_id: currentUser.id,
-          title: c.name,
-          description: JSON.stringify(c.words),
-          is_public: c.is_public !== false
-        };
-        if(c.id && (!c.owner_id || c.owner_id === currentUser.id)){
-          row.id = c.id;
-        }
-        return row;
-      });
-    if(!rowsToUpsert.length) return;
-
-    const { error } = await sb.from('custom_categories').upsert(rowsToUpsert, { onConflict: 'id' });
-    if(error) throw error;
-    await loadCustomCategoriesFromDB();
-    toast('บันทึกหมวดคำลง Supabase แล้ว');
-  } catch (err) {
-    console.warn('saveCategoriesToDB error:', err.message);
-    toast('บันทึกในเครื่องแล้ว (DB: ' + err.message + ')');
-  }
+async function saveFinalScoresToDB(sorted,top){
+  const el=$('saveScoreStatus');if(savedScoresForMatch)return;
+  if(!sb||!currentUser){if(el)el.textContent='ล็อกอินเพื่อบันทึกคะแนนลงตารางสถิติ';return}
+  const idx=sorted.findIndex(p=>p.id===myId);if(idx<0)return;
+  savedScoresForMatch=true;
+  try{
+    await sb.from('match_scores').insert([{player_id:currentUser.id,score:sorted[idx].score||0,rank:idx+1}]);
+    const {data:prev}=await sb.from('player_stats').select('total_score,wins,games_played').eq('player_id',currentUser.id).maybeSingle();
+    await sb.from('player_stats').upsert({
+      player_id:currentUser.id,
+      total_score:(prev?.total_score||0)+(sorted[idx].score||0),
+      wins:(prev?.wins||0)+((sorted[idx].score===top&&top>0)?1:0),
+      games_played:(prev?.games_played||0)+1,
+      updated_at:new Date().toISOString()
+    },{onConflict:'player_id'});
+    if(el)el.textContent='✓ บันทึกคะแนนสำเร็จ';
+  }catch(e){if(el)el.textContent='บันทึกคะแนนไม่สำเร็จ: '+e.message}
 }
-
-// =====================================================
-// ส่วนบันทึกคะแนนจบเกม match_scores และ player_stats
-// =====================================================
-async function saveFinalScoresToDB(sortedPlayers, topScore){
-  const statusEl = $('saveScoreStatus');
-  if(savedScoresForMatch) return;
-  if(!sb){
-    if(statusEl) statusEl.textContent = 'ยังไม่ได้เชื่อม Supabase — คะแนนจะไม่ถูกบันทึกลงฐานข้อมูล';
-    return;
-  }
-  if(!currentUser){
-    if(statusEl) statusEl.textContent = 'เล่นแบบ Guest — ล็อกอินเพื่อบันทึกคะแนนลงตารางสถิติ';
-    return;
-  }
-
-  const myEntryIdx = sortedPlayers.findIndex(p => p.id === myId);
-  if(myEntryIdx < 0) return;
-
-  const myEntry = sortedPlayers[myEntryIdx];
-  const myRank = myEntryIdx + 1;
-  const isWinner = myEntry.score === topScore && topScore > 0;
-
-  savedScoresForMatch = true;
-  if(statusEl) statusEl.textContent = 'กำลังบันทึกคะแนนลงฐานข้อมูล...';
-
-  try {
-    const { error: matchErr } = await sb.from('match_scores').insert([{
-      player_id: currentUser.id,
-      score: Number(myEntry.score) || 0,
-      rank: myRank
-    }]);
-    if(matchErr) throw matchErr;
-
-    const { data: prevStats, error: getErr } = await sb
-      .from('player_stats')
-      .select('total_score, wins, games_played')
-      .eq('player_id', currentUser.id)
-      .maybeSingle();
-    if(getErr) throw getErr;
-
-    const nextTotal = (Number(prevStats?.total_score) || 0) + (Number(myEntry.score) || 0);
-    const nextWins = (Number(prevStats?.wins) || 0) + (isWinner ? 1 : 0);
-    const nextGames = (Number(prevStats?.games_played) || 0) + 1;
-
-    const { error: statsErr } = await sb.from('player_stats').upsert({
-      player_id: currentUser.id,
-      total_score: nextTotal,
-      wins: nextWins,
-      games_played: nextGames,
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'player_id' });
-    if(statsErr) throw statsErr;
-
-    if(statusEl) statusEl.textContent = `✓ บันทึกคะแนนสำเร็จ (รวมสะสม ${nextTotal} แต้ม · ชนะ ${nextWins} ครั้ง)`;
-  } catch (err) {
-    console.warn('saveFinalScoresToDB error:', err.message);
-    if(statusEl) statusEl.textContent = 'บันทึกคะแนนไม่สำเร็จ: ' + err.message;
-  }
-}
-
-// =====================================================
-// ลอจิกเกม (PeerJS + ติ๊กหมวดคำ + คนรอดตอบช้าสุด/Host กดไปรอบถัดไปพร้อมกันทุกคน)
-// =====================================================
-function sendHost(type,data={}){if(isHost){handleHostMessage(myId,{type,...data})}else if(conn&&conn.open)conn.send({type,...data})}
-function broadcast(msg){if(!isHost)return;players.forEach(p=>{if(p.id===myId||!p.conn||!p.conn.open)return;let safe=JSON.parse(JSON.stringify(msg));if(safe.wordsByPlayer&&safe.phase==='game')delete safe.wordsByPlayer[p.id];if(safe.type==='round-start'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];if(safe.type==='snapshot'&&safe.phase==='game'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];if(safe.roundResults?.words&&safe.roundResults.players){let own=safe.roundResults.players.find(x=>x.id===p.id);if(own?.alive&&!own.guessed)delete safe.roundResults.words[p.id];}p.conn.send(safe)})}
-function snapshot(){return {type:'snapshot',players:players.map(({conn,...p})=>p),round,phase,remaining,roundDuration,wordsByPlayer,roundResults,categories}}
-function updateModeSummary(selected){
-  const el = $('modeSummary');
-  if(!el) return;
-  const activeNames = selected.length ? selected : categories.map(c=>c.name);
-  const totalWords = [...new Set(categories.filter(c=>activeNames.includes(c.name)).flatMap(c=>c.words).filter(Boolean))].length;
-  el.textContent = selected.length
-    ? `เลือกอยู่ ${selected.length} หมวด · รวม ${totalWords} คำ`
-    : `ยังไม่ได้ติ๊กหมวดใด — ระบบจะใช้ทุกหมวด (${categories.length} หมวด · ${totalWords} คำ)`;
-}
+function sendHost(type,data={}){if(isHost)handleHostMessage(myId,{type,...data});else if(conn&&conn.open)conn.send({type,...data})}
+function broadcast(msg){if(!isHost)return;players.forEach(p=>{if(p.id===myId||!p.conn||!p.conn.open)return;const safe=JSON.parse(JSON.stringify(msg));if(safe.wordsByPlayer&&safe.phase==='game')delete safe.wordsByPlayer[p.id];if(safe.type==='round-start'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];p.conn.send(safe)})}
+function snapshot(){return{type:'snapshot',players:players.map(({conn,...p})=>p),round,phase,remaining,roundDuration,guessRemaining,guessDuration,wordsByPlayer,roundResults,categories}}
 function updateLobby(){
   $('playerCount').textContent=players.length+'/10';
   $('lobbyPlayers').innerHTML=players.map(p=>`<div class="player"><div class="avatar">${esc(p.name[0]||'?')}</div><b>${esc(p.name)}</b>${p.id===myId?'<span class="status">คุณ</span>':''}</div>`).join('');
-  let selected=me()?.modeCategories;
-  if(!Array.isArray(selected)) selected = categories.map(c=>c.name);
-  $('modeOptions').innerHTML=categories.map(c=>{
-    const isChecked = selected.includes(c.name);
-    return `<label class="mode-choice ${isChecked?'active':''}"><input type="checkbox" data-mode="${esc(c.name)}" ${isChecked?'checked':''}> ${esc(c.name)} <span class="cnt">(${c.words.length})</span></label>`;
-  }).join('');
-  updateModeSummary(selected);
+  const sel=Array.isArray(me()?.modeCategories)?me().modeCategories:categories.map(c=>c.name);
+  $('modeOptions').innerHTML=categories.map(c=>`<label class="mode-choice ${sel.includes(c.name)?'active':''}"><input type="checkbox" data-mode="${esc(c.name)}" ${sel.includes(c.name)?'checked':''}> ${esc(c.name)} <span class="cnt">(${c.words.length})</span></label>`).join('');
+  $('modeSummary').textContent=`เลือกอยู่ ${sel.length} หมวด`;
 }
 function updateModeSelection(){
-  let selected=$$('input[data-mode]:checked').map(x=>x.dataset.mode);
-  $$('label.mode-choice').forEach(lbl=>{
-    const cb = lbl.querySelector('input[data-mode]');
-    lbl.classList.toggle('active', !!cb?.checked);
-  });
-  updateModeSummary(selected);
-  sendHost('mode-select',{categories:selected});
+  const sel=$$('input[data-mode]:checked').map(x=>x.dataset.mode);
+  $$('label.mode-choice').forEach(l=>l.classList.toggle('active',!!l.querySelector('input')?.checked));
+  $('modeSummary').textContent=`เลือกอยู่ ${sel.length} หมวด`;
+  sendHost('mode-select',{categories:sel});
 }
 function poolForPlayer(p){
-  let selected=p.modeCategories?.length?p.modeCategories:categories.map(c=>c.name);
-  return [...new Set(categories.filter(c=>selected.includes(c.name)).flatMap(c=>c.words).filter(Boolean))];
+  const sel=p.modeCategories?.length?p.modeCategories:categories.map(c=>c.name);
+  return [...new Set(categories.filter(c=>sel.includes(c.name)).flatMap(c=>c.words).filter(Boolean))];
+}
+function setTimerText(){
+  $('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+  $('timer').classList.toggle('low',remaining<=20);
+}
+function setGuessTimerText(){
+  const el=$('guessTimer');if(!el)return;
+  const s=Math.max(0,guessRemaining);
+  el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  el.classList.toggle('low',s<=20);
 }
 function updateGame(){
-  let alive=players.filter(p=>p.alive);
   $('roundLabel').textContent=`ROUND ${round} / 5`;
-  $('aliveLabel').textContent=`รอด ${alive.length} คน`;
+  $('aliveLabel').textContent=`รอด ${players.filter(p=>p.alive).length} คน`;
   $('myStatus').textContent=me()?.alive?'ยังมีชีวิต':'ตกรอบแล้ว · คำของคุณ: '+(wordsByPlayer[myId]||'—');
   $('myScore').textContent='คะแนนรวม '+(me()?.score||0);
   $('dieBtn').disabled=!me()?.alive||phase!=='game';
   $('wordGrid').innerHTML=players.filter(p=>p.id!==myId).map(p=>`<div class="wordcard ${p.alive?'':'dead'}"><small>${esc(p.name)} ${p.alive?'':'· ตายแล้ว'}</small><strong>${esc(wordsByPlayer[p.id]||'—')}</strong></div>`).join('');
   setTimerText();
 }
-function setTimerText(){
-  $('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
-  $('timer').classList.toggle('low',remaining<=20);
-}
 function hostState(){broadcast(snapshot());if(phase==='lobby')updateLobby();if(phase==='game')updateGame()}
-
-// คำนวณว่าใครมีสิทธิ์กดปุ่ม "เริ่มรอบถัดไป"
 function getRoundController(){
-  const alive = players.filter(p=>p.alive && p.connected !== false);
-  const notGuessed = alive.filter(p=>!p.guessed);
-  // ถ้ายังมีผู้รอดชีวิตที่ยังไม่ได้ทายคำ ให้รอจนทุกคนทายเสร็จ (เหลือ 0)
-  if(notGuessed.length > 0){
-    return { controllerId: null, waitingNames: notGuessed.map(p=>p.name), reason: 'waiting-guess' };
+  const alive=players.filter(p=>p.alive&&p.connected!==false);
+  const notGuessed=alive.filter(p=>!p.guessed);
+  if(notGuessed.length>0)return{controllerId:null,waitingNames:notGuessed.map(p=>p.name),reason:'waiting-guess'};
+  const guessedAlive=alive.filter(p=>p.guessed&&typeof p.guessedAt==='number');
+  if(guessedAlive.length>0){
+    const slowest=[...guessedAlive].sort((a,b)=>b.guessedAt-a.guessedAt)[0];
+    return{controllerId:slowest.id,controllerName:slowest.name,reason:'slowest'};
   }
-  // ถ้าทุกคนที่รอดทายครบแล้ว ให้หาคนที่ตอบช้าที่สุด (guessedAt สูงสุด)
-  const guessedAlive = alive.filter(p=>p.guessed && typeof p.guessedAt === 'number');
-  if(guessedAlive.length > 0){
-    const slowest = [...guessedAlive].sort((a,b)=>b.guessedAt - a.guessedAt)[0];
-    return { controllerId: slowest.id, controllerName: slowest.name, reason: 'slowest' };
-  }
-  // กรณีไม่มีใครรอดเลย ให้เจ้าของห้องกดแทน
-  const host = players.find(p=>p.isHost) || players[0];
-  return { controllerId: host?.id || null, controllerName: host?.name || 'เจ้าของห้อง', reason: 'host' };
+  const host=players.find(p=>p.isHost)||players[0];
+  return{controllerId:host?.id||null,controllerName:host?.name||'เจ้าของห้อง',reason:'host'};
 }
-
 function startRound(){
-  round++;
-  phase='game';
-  remaining=roundDuration;
-  roundResults={};
-  if(round===1) savedScoresForMatch=false;
-
-  // รีเซ็ตสถานะผู้เล่นทุกคนให้กลับมามีชีวิตและเล่นรอบ 2-5 ได้พร้อมกัน
-  players.forEach(p=>{
-    p.alive = p.connected !== false;
-    p.guessed = false;
-    p.guessCorrect = false;
-    p.guessedAt = null;
-  });
-
-  let alivePlayers=players.filter(p=>p.alive);
-  let shuffledPlayers=[...alivePlayers].sort(()=>Math.random()-.5);
-  wordsByPlayer={};let used=new Set();
-  for(let p of shuffledPlayers){
-    let pool=poolForPlayer(p).filter(w=>!used.has(w));
-    if(!pool.length){toast('คำในหมวดที่ผู้เล่นเลือกไม่พอหรือซ้ำกัน กรุณาเลือกหมวดเพิ่ม');round--;phase='lobby';updateLobby();return}
-    let word=pool[Math.floor(Math.random()*pool.length)];
+  round++;phase='game';remaining=roundDuration;roundResults={};if(round===1)savedScoresForMatch=false;
+  clearInterval(guessTimerHandle);guessRemaining=guessDuration;
+  players.forEach(p=>{p.alive=p.connected!==false;p.guessed=false;p.guessCorrect=false;p.guessedAt=null;p.guessTimedOut=false});
+  const alive=players.filter(p=>p.alive);
+  const shuffled=[...alive].sort(()=>Math.random()-.5);
+  wordsByPlayer={};const used=new Set();
+  for(const p of shuffled){
+    const pool=poolForPlayer(p).filter(w=>!used.has(w));
+    if(!pool.length){toast('คำในหมวดไม่พอ');round--;phase='lobby';updateLobby();return}
+    const word=pool[Math.floor(Math.random()*pool.length)];
     wordsByPlayer[p.id]=word;used.add(word);
   }
   $('guessArea')?.classList.add('hidden');
-  hostState();
-  show('game');
-  updateGame();
+  show('game');updateGame();
   broadcast({type:'round-start',round,remaining,wordsByPlayer,players:players.map(({conn,...p})=>p)});
-  startTimer();
-}
-function startTimer(){
   clearInterval(timerHandle);
   timerHandle=setInterval(()=>{
     if(!isHost)return;
     remaining=Math.max(0,remaining-1);
     if(remaining%2===0)broadcast({type:'tick',remaining,players:players.map(({conn,...p})=>p)});
     setTimerText();
-    if(remaining<=0){endRound('หมดเวลา')}
+    if(remaining<=0)endRound('หมดเวลา');
+  },1000);
+}
+function startGuessTimer(){
+  clearInterval(guessTimerHandle);guessRemaining=guessDuration;setGuessTimerText();
+  if(!isHost)return;
+  guessTimerHandle=setInterval(()=>{
+    if(phase!=='roundEnd'){clearInterval(guessTimerHandle);return}
+    guessRemaining=Math.max(0,guessRemaining-1);
+    broadcast({type:'guess-tick',guessRemaining,players:players.map(({conn,...p})=>({...p}))});
+    setGuessTimerText();
+    if(guessRemaining<=0){
+      clearInterval(guessTimerHandle);
+      players.forEach(p=>{if(p.alive&&!p.guessed){p.guessed=true;p.guessTimedOut=true;p.guessedAt=Date.now()}});
+      roundResults.players=players.map(({conn,...p})=>({...p}));
+      broadcast({type:'round-end',roundResults,round,players:roundResults.players,guessRemaining:0});
+      renderRoundEnd();
+    }
   },1000);
 }
 function endRound(reason){
   if(phase!=='game')return;
   clearInterval(timerHandle);phase='roundEnd';
-  let survivors=players.filter(p=>p.alive);
-  survivors.forEach(p=>p.score++);
+  players.filter(p=>p.alive).forEach(p=>p.score++);
+  guessRemaining=guessDuration;
   roundResults={reason,words:{...wordsByPlayer},players:players.map(({conn,...p})=>({...p}))};
-  broadcast({type:'round-end',roundResults,round,players:roundResults.players});
-  renderRoundEnd();
+  broadcast({type:'round-end',roundResults,round,players:roundResults.players,guessRemaining});
+  startGuessTimer();renderRoundEnd();
 }
 function renderRoundEnd(){
   show('roundEnd');
   $('roundEndReason').textContent=roundResults.reason+' · ผู้ที่รอดสามารถทายคำของตัวเองเพื่อรับ 1 คะแนน';
-  let alive=!!me()?.alive;
+  const m=me();const alive=!!m?.alive;
   $('guessArea').classList.toggle('hidden',!alive);
-  $('guessInput').value='';
-  $('guessInput').disabled=!!me()?.guessed;
-  $('guessBtn').disabled=!!me()?.guessed;
-  $('guessFeedback').textContent=me()?.guessed?(me().guessCorrect?'ตอบถูก! ได้รับ 1 คะแนน':'ส่งคำตอบแล้ว'):'ตอบได้ 1 ครั้ง';
+  $('guessInput').disabled=!!m?.guessed;$('guessBtn').disabled=!!m?.guessed;
+  setGuessTimerText();
+  $('guessFeedback').textContent=m?.guessed?(m.guessCorrect?'ตอบถูก! +1 คะแนน':(m.guessTimedOut?'หมดเวลาทายคำแล้ว':'ส่งคำตอบแล้ว')):'มีเวลาทายคำ 1:30 นาที · ตอบได้ 1 ครั้ง';
   $('revealGrid').innerHTML=players.map(p=>`<div class="wordcard"><small>${esc(p.name)} · ${p.alive?'รอด':'ตกรอบ'}</small><strong>${(!p.alive||p.guessed)?esc(wordsByPlayer[p.id]||'—'):'คำยังไม่ถูกเฉลย'}</strong></div>`).join('');
-
-  const btn = $('continueBtn');
-  const hint = $('continueHint');
-  btn.textContent = round >= 5 ? 'ดูผลคะแนน' : 'เริ่มรอบถัดไป';
-
-  const ctrl = getRoundController();
-  const canPress = (ctrl.controllerId === myId) || (isHost && ctrl.reason !== 'waiting-guess');
-  btn.disabled = !canPress;
-
-  if(ctrl.reason === 'waiting-guess'){
-    hint.textContent = `กำลังรอผู้รอดชีวิตทายคำ: ${ctrl.waitingNames.join(', ')}`;
-  } else if(ctrl.controllerId === myId){
-    hint.textContent = ctrl.reason === 'slowest'
-      ? 'คุณตอบช้าสุดในรอบนี้ — กดปุ่มเพื่อพาทุกคนไปรอบถัดไปพร้อมกัน'
-      : 'กดปุ่มเพื่อพาทุกคนไปรอบถัดไปพร้อมกัน';
-  } else {
-    hint.textContent = `รอ ${ctrl.controllerName} (หรือเจ้าของห้อง) กดเริ่มรอบถัดไป`;
-  }
+  const btn=$('continueBtn'),hint=$('continueHint');
+  btn.textContent=round>=5?'ดูผลคะแนน':'เริ่มรอบถัดไป';
+  const ctrl=getRoundController();
+  const canPress=(ctrl.controllerId===myId)||(isHost&&ctrl.reason!=='waiting-guess');
+  btn.disabled=!canPress;
+  hint.textContent=ctrl.reason==='waiting-guess'?'กำลังรอผู้รอดชีวิตทายคำ: '+ctrl.waitingNames.join(', '):(canPress?'กดปุ่มเพื่อพาทุกคนไปรอบถัดไปพร้อมกัน':'รอ '+ctrl.controllerName+' (หรือเจ้าของห้อง) กดเริ่มรอบถัดไป');
 }
 function finalGame(){
   phase='final';
-  let sorted=[...players].sort((a,b)=>b.score-a.score);
-  let top=sorted[0]?.score??0;
-  let winners=sorted.filter(p=>p.score===top);
-  $('winnerText').textContent=winners.map(p=>p.name).join(' และ ')+' ชนะ'+(winners.length>1?'ร่วมกัน':'')+' ด้วย '+top+' คะแนน';
+  const sorted=[...players].sort((a,b)=>b.score-a.score);
+  const top=sorted[0]?.score??0;
+  const winners=sorted.filter(p=>p.score===top);
+  $('winnerText').textContent=winners.map(p=>p.name).join(' และ ')+' ชนะด้วย '+top+' คะแนน';
   $('finalScores').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td></tr>`).join('');
   show('final');
   broadcast({type:'final',players:players.map(({conn,...p})=>p)});
-  saveFinalScoresToDB(sorted, top);
+  saveFinalScoresToDB(sorted,top);
 }
 function dieModal(){
   if(!me()?.alive)return;
-  let options=players.filter(p=>p.id!==myId&&p.connected&&p.alive).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
-  $('modalRoot').innerHTML=`<div class="modalback"><div class="modal"><h2>☠ ยืนยันการตกรอบ</h2><p class="muted">เลือกสาเหตุที่คุณตกรอบ</p><button class="danger" id="selfDie" style="width:100%">ฉันเผลอพูดคำต้องห้ามเอง (0 แต้ม)</button><div class="field" style="margin-top:16px"><label>หรือถูกผู้เล่นคนอื่นหลอกให้พูด (คนคิลได้ +1)</label><select id="killerSelect"><option value="">เลือกคนที่คิลคุณ</option>${options}</select></div><button id="killedDie" style="width:100%" ${options?'':'disabled'}>ยืนยันว่าถูกคิล</button><button class="secondary" id="cancelDie" style="width:100%;margin-top:10px">ยกเลิก</button></div></div>`;
+  const options=players.filter(p=>p.id!==myId&&p.connected&&p.alive).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('modalRoot').innerHTML=`<div class="modalback"><div class="modal"><h2>☠ ยืนยันการตกรอบ</h2><button class="danger" id="selfDie" style="width:100%">ฉันเผลอพูดคำต้องห้ามเอง (0 แต้ม)</button><div class="field" style="margin-top:16px"><label>หรือถูกคิล</label><select id="killerSelect"><option value="">เลือกคนที่คิลคุณ</option>${options}</select></div><button id="killedDie" style="width:100%" ${options?'':'disabled'}>ยืนยันว่าถูกคิล</button><button class="secondary" id="cancelDie" style="width:100%;margin-top:10px">ยกเลิก</button></div></div>`;
   $('selfDie').onclick=()=>{$('modalRoot').innerHTML='';sendHost('eliminate',{victim:myId,killer:null})};
-  $('killedDie').onclick=()=>{let k=$('killerSelect').value;if(!k)return toast('เลือกคนที่คิลก่อน');$('modalRoot').innerHTML='';sendHost('eliminate',{victim:myId,killer:k})};
+  $('killedDie').onclick=()=>{const k=$('killerSelect').value;if(!k)return toast('เลือกคนที่คิลก่อน');$('modalRoot').innerHTML='';sendHost('eliminate',{victim:myId,killer:k})};
   $('cancelDie').onclick=()=>$('modalRoot').innerHTML='';
 }
 function handleHostMessage(from,msg){
   if(!isHost)return;
   if(msg.type==='join'){
-    if(phase!=='lobby'){msg.conn.send({type:'error',message:'เกมเริ่มไปแล้ว ไม่สามารถเข้าร่วมกลางเกมได้'});return}
-    if(players.length>=10){let c=players.find(p=>p.id===from)?.conn;if(c)c.send({type:'error',message:'ห้องเต็มแล้ว'});return}
-    if(players.some(p=>p.id===from))return;
-    players.push({id:from,isHost:false,userId:msg.userId||null,name:String(msg.name||'ผู้เล่น').slice(0,18),score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:msg.conn});
+    if(phase!=='lobby'){msg.conn.send({type:'error',message:'เกมเริ่มไปแล้ว'});return}
+    players.push({id:from,isHost:false,name:String(msg.name||'ผู้เล่น').slice(0,18),score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:msg.conn});
     msg.conn.send(snapshot());updateLobby();broadcast(snapshot());
   }
-  if(msg.type==='mode-select'&&phase==='lobby'){
-    let p=players.find(x=>x.id===from);
-    if(p){let valid=new Set(categories.map(c=>c.name));p.modeCategories=(msg.categories||[]).filter(x=>valid.has(x));hostState();}
-  }
+  if(msg.type==='mode-select'&&phase==='lobby'){const p=players.find(x=>x.id===from);if(p)p.modeCategories=msg.categories||[];hostState()}
   if(msg.type==='eliminate'&&phase==='game'){
-    let victim=players.find(p=>p.id===msg.victim);
-    if(!victim||!victim.alive)return;
-    victim.alive=false;
-    if(msg.killer&&msg.killer!==msg.victim){let killer=players.find(p=>p.id===msg.killer);if(killer&&killer.connected)killer.score++}
-    hostState();
-    if(players.filter(p=>p.alive).length<=1)endRound('เหลือผู้รอดชีวิตคนสุดท้าย');
+    const v=players.find(p=>p.id===msg.victim);if(!v||!v.alive)return;v.alive=false;
+    if(msg.killer&&msg.killer!==msg.victim){const k=players.find(p=>p.id===msg.killer);if(k)k.score++}
+    hostState();if(players.filter(p=>p.alive).length<=1)endRound('เหลือผู้รอดชีวิตคนสุดท้าย');
   }
   if(msg.type==='guess'&&phase==='roundEnd'){
-    let p=players.find(x=>x.id===from);
-    if(!p||!p.alive||p.guessed)return;
-    let answer=String(wordsByPlayer[from]||'').trim().toLocaleLowerCase('th');
-    let guess=String(msg.answer||'').trim().toLocaleLowerCase('th');
-    p.guessed=true;
-    p.guessedAt=Date.now();
-    p.guessCorrect=!!guess&&guess===answer;
-    if(p.guessCorrect)p.score++;
+    const p=players.find(x=>x.id===from);if(!p||!p.alive||p.guessed)return;
+    const ans=String(wordsByPlayer[from]||'').trim().toLocaleLowerCase('th');
+    const g=String(msg.answer||'').trim().toLocaleLowerCase('th');
+    p.guessed=true;p.guessedAt=Date.now();p.guessCorrect=!!g&&g===ans;if(p.guessCorrect)p.score++;
     roundResults.players=players.map(({conn,...x})=>({...x}));
-    let resultMsg={type:'guess-result',players:roundResults.players,playerId:from,correct:p.guessCorrect,word:wordsByPlayer[from]};
-    broadcast(resultMsg);
-    if(from===myId)onClientMessage(resultMsg);else renderRoundEnd();
+    if(players.filter(x=>x.alive&&x.connected!==false&&!x.guessed).length===0){clearInterval(guessTimerHandle);guessRemaining=0}
+    const res={type:'guess-result',players:roundResults.players,playerId:from,correct:p.guessCorrect,word:wordsByPlayer[from],guessRemaining};
+    broadcast(res);if(from===myId)onClientMessage(res);else renderRoundEnd();
   }
   if(msg.type==='continue-round'&&phase==='roundEnd'){
-    const ctrl = getRoundController();
-    const allowed = (from === ctrl.controllerId) || (from === myId && ctrl.reason !== 'waiting-guess');
-    if(!allowed) return;
-    if(round >= 5) finalGame();
-    else startRound();
+    const ctrl=getRoundController();if(ctrl.reason==='waiting-guess')return;
+    if(!((isHost&&from===myId)||(from===ctrl.controllerId)))return;
+    clearInterval(guessTimerHandle);
+    if(round>=5)finalGame();else startRound();
   }
 }
 async function setUpHost(){
   isHost=true;myId='host-'+uid();
-  let name=$('hostName').value.trim()||'เจ้าของห้อง';
-  players=[{id:myId,isHost:true,userId:currentUser?.id||null,name,score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:null}];
-  roomCode=code();
-  await loadCustomCategoriesFromDB();
-  let attempts=0;
-  function openPeer(){
-    peer=new Peer('taboo-'+roomCode.toLowerCase());
-    peer.on('open',()=>{
-      show('lobby');$('roomCodeDisplay').textContent=roomCode;$('connectionStatus').textContent='● ออนไลน์';$('connectionStatus').classList.add('online');updateLobby();
-    });
-    peer.on('connection',c=>{
-      c.on('open',()=>{});
-      c.on('data',m=>handleHostMessage(c.peer,{...m,conn:c}));
-      c.on('close',()=>{
-        let p=players.find(x=>x.id===c.peer);
-        if(p){p.connected=false;if(phase==='game'&&p.alive){p.alive=false;hostState();if(players.filter(x=>x.alive).length<=1)endRound('เหลือผู้รอดชีวิตคนสุดท้าย')}updateLobby()}
-      });
-    });
-    peer.on('error',e=>{
-      if(e.type==='unavailable-id'&&attempts++<4){roomCode=code();peer.destroy();openPeer()}
-      else toast('เชื่อมต่อไม่สำเร็จ: '+e.type);
-    });
-  }
-  openPeer();
+  players=[{id:myId,isHost:true,name:$('hostName').value.trim()||'เจ้าของห้อง',score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:null}];
+  roomCode=code();await loadCustomCategoriesFromDB();
+  peer=new Peer('taboo-'+roomCode.toLowerCase());
+  peer.on('open',()=>{show('lobby');$('roomCodeDisplay').textContent=roomCode;$('connectionStatus').textContent='● ออนไลน์';$('connectionStatus').classList.add('online');updateLobby()});
+  peer.on('connection',c=>{
+    c.on('data',m=>handleHostMessage(c.peer,{...m,conn:c}));
+    c.on('close',()=>{const p=players.find(x=>x.id===c.peer);if(p){p.connected=false;if(phase==='game'&&p.alive){p.alive=false;hostState();if(players.filter(x=>x.alive).length<=1)endRound('เหลือผู้รอดชีวิตคนสุดท้าย')}updateLobby()}});
+  });
 }
 function joinRoom(){
   if(joining)return;
-  let name=$('joinName').value.trim()||'ผู้เล่น';
-  roomCode=$('joinCode').value.trim().toUpperCase();
+  const name=$('joinName').value.trim()||'ผู้เล่น';roomCode=$('joinCode').value.trim().toUpperCase();
   if(roomCode.length!==5)return toast('กรอกรหัสห้อง 5 ตัว');
-  joining=true;$('joinBtn').disabled=true;$('joinBtn').textContent='กำลังเข้าห้อง...';isHost=false;
-  peer=new Peer();
+  joining=true;isHost=false;peer=new Peer();
   peer.on('open',id=>{
-    myId=id;
-    conn=peer.connect('taboo-'+roomCode.toLowerCase(),{reliable:true});
-    conn.on('open',()=>{
-      joining=false;$('joinBtn').disabled=false;$('joinBtn').textContent='เข้าร่วมห้อง';
-      conn.send({type:'join',name,userId:currentUser?.id||null});
-      $('connectionStatus')?.classList.add('online');
-    });
+    myId=id;conn=peer.connect('taboo-'+roomCode.toLowerCase(),{reliable:true});
+    conn.on('open',()=>{joining=false;conn.send({type:'join',name})});
     conn.on('data',onClientMessage);
-    conn.on('close',()=>toast('การเชื่อมต่อกับห้องขาดหาย'));
-  });
-  peer.on('error',e=>{
-    joining=false;$('joinBtn').disabled=false;$('joinBtn').textContent='เข้าร่วมห้อง';
-    toast(e.type==='peer-unavailable'?'ไม่พบห้องนี้ หรือเจ้าของห้องออฟไลน์':'เชื่อมต่อไม่สำเร็จ: '+e.type);
   });
 }
 function onClientMessage(m){
-  if(m.type==='error'){toast(m.message);return}
-  if(m.type==='snapshot'){
-    players=m.players;round=m.round;phase=m.phase;remaining=m.remaining;roundDuration=m.roundDuration;wordsByPlayer=m.wordsByPlayer||{};roundResults=m.roundResults||{};categories=m.categories||categories;
-    if(phase==='lobby'){show('lobby');$('roomCodeDisplay').textContent=roomCode;updateLobby()}
-    else if(phase==='game'){show('game');updateGame()}
-    else if(phase==='roundEnd'){renderRoundEnd()}
-    else if(phase==='final'){finalGame()}
-    return;
-  }
-  if(m.type==='round-start'){
-    round=m.round;
-    remaining=m.remaining;
-    wordsByPlayer=m.wordsByPlayer||{};
-    players=m.players||players;
-    roundResults={};
-    savedScoresForMatch=false;
-    $('guessArea')?.classList.add('hidden');
-    show('game');
-    updateGame();
-    return;
-  }
+  if(m.type==='error')return toast(m.message);
+  if(m.type==='snapshot'){players=m.players;round=m.round;phase=m.phase;remaining=m.remaining;roundDuration=m.roundDuration;if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;wordsByPlayer=m.wordsByPlayer||{};roundResults=m.roundResults||{};categories=m.categories||categories;if(phase==='lobby'){show('lobby');updateLobby()}else if(phase==='game'){show('game');updateGame()}else if(phase==='roundEnd')renderRoundEnd();else if(phase==='final')finalGame()}
+  if(m.type==='round-start'){round=m.round;remaining=m.remaining;wordsByPlayer=m.wordsByPlayer||{};players=m.players||players;roundResults={};savedScoresForMatch=false;$('guessArea')?.classList.add('hidden');show('game');updateGame()}
   if(m.type==='tick'){remaining=m.remaining;players=m.players;updateGame()}
-  if(m.type==='round-end'){roundResults=m.roundResults;round=m.round;players=m.players;wordsByPlayer=roundResults.words;renderRoundEnd()}
-  if(m.type==='guess-result'){
-    players=m.players;roundResults.players=m.players;
-    if(m.playerId===myId){
-      wordsByPlayer[myId]=m.word;
-      $('guessInput').disabled=true;$('guessBtn').disabled=true;
-      $('guessFeedback').textContent=m.correct?'ถูกต้อง! +1 คะแนน · คำของคุณคือ '+m.word:'ยังไม่ถูกต้อง · คำของคุณคือ '+m.word;
-    }
-    renderRoundEnd();
-  }
+  if(m.type==='guess-tick'){if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;if(m.players)players=m.players;setGuessTimerText()}
+  if(m.type==='round-end'){roundResults=m.roundResults;round=m.round;players=m.players;if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;wordsByPlayer=roundResults.words;renderRoundEnd()}
+  if(m.type==='guess-result'){players=m.players;roundResults.players=m.players;if(m.playerId===myId){wordsByPlayer[myId]=m.word;$('guessInput').disabled=true;$('guessBtn').disabled=true;$('guessFeedback').textContent=(m.correct?'ถูกต้อง! +1 คะแนน · ':'ยังไม่ถูกต้อง · ')+'คำของคุณคือ '+m.word}renderRoundEnd()}
   if(m.type==='final'){players=m.players;finalGame()}
-  if(m.type==='lobby-reset'){players=m.players;show('lobby');updateLobby()}
 }
-function openCats(){
-  let rows=categories.map((c,i)=>`<div class="field"><label>หมวดหมู่ ${i+1}${c.isLocal?' (พื้นฐาน)':' (จากฐานข้อมูล)'}</label><input data-cat="${i}" value="${esc(c.name)}"><label>คำ (คั่นด้วยเครื่องหมายจุลภาค , )</label><textarea data-words="${i}" style="min-height:64px">${esc(c.words.join(', '))}</textarea></div>`).join('');
-  $('modalRoot').innerHTML=`<div class="modalback"><div class="modal" style="max-height:90vh;overflow:auto"><h2>⚙ คลังคำต้องห้าม</h2><p class="small">เพิ่มหมวดหมู่และคำได้เอง แนะนำให้มีคำรวมอย่างน้อย 10 คำ ${currentUser?'(เมื่อกดบันทึกจะซิงค์ขึ้น Supabase ให้อัตโนมัติ)':'(ล็อกอินเพื่อบันทึกหมวดส่วนตัวลงฐานข้อมูล)'}</p><div id="catRows">${rows}</div><button id="addCat" class="secondary">+ เพิ่มหมวดหมู่</button><div class="actions"><button id="saveCats">บันทึก</button><button id="cancelCats" class="secondary">ปิด</button></div></div></div>`;
-  $('addCat').onclick=()=>{
-    let n=$$('input[data-cat]').length;
-    let d=document.createElement('div');d.className='field';
-    d.innerHTML=`<label>หมวดหมู่ใหม่</label><input data-cat="${n}" value="หมวดใหม่"><label>คำ (คั่นด้วยเครื่องหมายจุลภาค , )</label><textarea data-words="${n}" style="min-height:64px"></textarea>`;
-    $('catRows').appendChild(d);
-  };
-  $('saveCats').onclick=async()=>{
-    let ns=$$('input[data-cat]'),ws=$$('textarea[data-words]');
-    let next=ns.map((n,i)=>{
-      const old = categories[i] || {};
-      const name = n.value.trim()||'หมวดใหม่';
-      const words = (ws[i]?.value||'').split(',').map(x=>x.trim()).filter(Boolean);
-      const changed = !old.name || old.name !== name || JSON.stringify(old.words) !== JSON.stringify(words);
-      return { id: old.id, owner_id: old.owner_id, name, words, is_public: old.is_public !== false, isLocal: !!old.isLocal && !changed, modified: changed };
-    }).filter(c=>c.words.length);
-    if(next.flatMap(c=>c.words).length<10)return toast('ต้องมีคำอย่างน้อย 10 คำ');
-    categories=next;hostState();$('modalRoot').innerHTML='';toast('บันทึกคลังคำแล้ว');
-    await saveCategoriesToDB(next);
-  };
-  $('cancelCats').onclick=()=>$('modalRoot').innerHTML='';
-}
-
-// ผูกอีเวนต์ปุ่มต่าง ๆ
-$('googleLoginBtn').onclick=signInWithGoogle;
-$('emailLoginBtn').onclick=signInWithEmail;
-$('emailSignupBtn').onclick=signUpWithEmail;
-$('logoutBtn').onclick=signOutUser;
-$('reloadCatsBtn').onclick=async()=>{await loadCustomCategoriesFromDB();toast('โหลดหมวดคำล่าสุดแล้ว')};
-
+$('googleLoginBtn').onclick=()=>sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin}});
+$('emailLoginBtn').onclick=async()=>{if(!sb)return;const {error}=await sb.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});setAuthMsg(error?error.message:'เข้าสู่ระบบสำเร็จ',!!error)};
+$('emailSignupBtn').onclick=async()=>{if(!sb)return;const {error}=await sb.auth.signUp({email:$('authEmail').value.trim(),password:$('authPassword').value});setAuthMsg(error?error.message:'สมัครสำเร็จ',!!error)};
+$('logoutBtn').onclick=()=>sb&&sb.auth.signOut();
+$('reloadCatsBtn').onclick=()=>loadCustomCategoriesFromDB();
 $('modeOptions').addEventListener('change',e=>{if(e.target.matches('input[data-mode]'))updateModeSelection()});
-$('selectAllCatsBtn').onclick=()=>{
-  $$('input[data-mode]').forEach(x=>x.checked=true);
-  updateModeSelection();
-};
-$('clearAllCatsBtn').onclick=()=>{
-  $$('input[data-mode]').forEach(x=>x.checked=false);
-  updateModeSelection();
-};
-
-$('createBtn').onclick=setUpHost;
-$('joinBtn').onclick=joinRoom;
-$('dieBtn').onclick=dieModal;
-$('manageCatsBtn').onclick=()=>{if(isHost)openCats()};
+$('selectAllCatsBtn').onclick=()=>{$$('input[data-mode]').forEach(x=>x.checked=true);updateModeSelection()};
+$('clearAllCatsBtn').onclick=()=>{$$('input[data-mode]').forEach(x=>x.checked=false);updateModeSelection()};
+$('createBtn').onclick=setUpHost;$('joinBtn').onclick=joinRoom;$('dieBtn').onclick=dieModal;
 $('startBtn').onclick=()=>{if(!isHost||players.length<2)return toast('ต้องมีผู้เล่นอย่างน้อย 2 คน');players.forEach(p=>p.score=0);round=0;startRound()};
-$('guessBtn').onclick=()=>{let answer=$('guessInput').value.trim();if(!answer)return toast('กรอกคำตอบก่อน');sendHost('guess',{answer})};
-$('continueBtn').onclick=()=>{sendHost('continue-round')};
+$('guessBtn').onclick=()=>{const answer=$('guessInput').value.trim();if(!answer)return toast('กรอกคำตอบก่อน');sendHost('guess',{answer})};
+$('continueBtn').onclick=()=>sendHost('continue-round');
 $('againBtn').onclick=()=>{if(!isHost)return;players.forEach(p=>p.score=0);round=0;startRound()};
-$('homeBtn').onclick=$('leaveBtn').onclick=()=>{clearInterval(timerHandle);if(peer)peer.destroy();location.reload()};
-
-// เริ่มตรวจสอบสถานะล็อกอินตอนเปิดเว็บ
+$('homeBtn').onclick=$('leaveBtn').onclick=()=>{clearInterval(timerHandle);clearInterval(guessTimerHandle);if(peer)peer.destroy();location.reload()};
 initAuth();
 })();
 </script>
