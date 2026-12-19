@@ -251,7 +251,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
         <div id="guessFeedback" class="small" style="margin-top:8px"></div>
       </div>
       <div id="revealGrid" class="wordgrid"></div>
-      <div class="actions"><button id="continueBtn">ไปต่อ</button></div>
+      <div class="actions" style="align-items:center">
+        <button id="continueBtn">ไปต่อ</button>
+        <span id="continueHint" class="small"></span>
+      </div>
     </div>
   </section>
 
@@ -580,7 +583,7 @@ async function saveFinalScoresToDB(sortedPlayers, topScore){
 }
 
 // =====================================================
-// ลอจิกเกม (PeerJS + ตัวเลือกหมวดคำ + แก้ไขคนตายรอบ 1 เล่นรอบ 2 ได้)
+// ลอจิกเกม (PeerJS + ติ๊กหมวดคำ + คนรอดตอบช้าสุด/Host กดไปรอบถัดไปพร้อมกันทุกคน)
 // =====================================================
 function sendHost(type,data={}){if(isHost){handleHostMessage(myId,{type,...data})}else if(conn&&conn.open)conn.send({type,...data})}
 function broadcast(msg){if(!isHost)return;players.forEach(p=>{if(p.id===myId||!p.conn||!p.conn.open)return;let safe=JSON.parse(JSON.stringify(msg));if(safe.wordsByPlayer&&safe.phase==='game')delete safe.wordsByPlayer[p.id];if(safe.type==='round-start'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];if(safe.type==='snapshot'&&safe.phase==='game'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];if(safe.roundResults?.words&&safe.roundResults.players){let own=safe.roundResults.players.find(x=>x.id===p.id);if(own?.alive&&!own.guessed)delete safe.roundResults.words[p.id];}p.conn.send(safe)})}
@@ -633,6 +636,26 @@ function setTimerText(){
   $('timer').classList.toggle('low',remaining<=20);
 }
 function hostState(){broadcast(snapshot());if(phase==='lobby')updateLobby();if(phase==='game')updateGame()}
+
+// คำนวณว่าใครมีสิทธิ์กดปุ่ม "เริ่มรอบถัดไป"
+function getRoundController(){
+  const alive = players.filter(p=>p.alive && p.connected !== false);
+  const notGuessed = alive.filter(p=>!p.guessed);
+  // ถ้ายังมีผู้รอดชีวิตที่ยังไม่ได้ทายคำ ให้รอจนทุกคนทายเสร็จ (เหลือ 0)
+  if(notGuessed.length > 0){
+    return { controllerId: null, waitingNames: notGuessed.map(p=>p.name), reason: 'waiting-guess' };
+  }
+  // ถ้าทุกคนที่รอดทายครบแล้ว ให้หาคนที่ตอบช้าที่สุด (guessedAt สูงสุด)
+  const guessedAlive = alive.filter(p=>p.guessed && typeof p.guessedAt === 'number');
+  if(guessedAlive.length > 0){
+    const slowest = [...guessedAlive].sort((a,b)=>b.guessedAt - a.guessedAt)[0];
+    return { controllerId: slowest.id, controllerName: slowest.name, reason: 'slowest' };
+  }
+  // กรณีไม่มีใครรอดเลย ให้เจ้าของห้องกดแทน
+  const host = players.find(p=>p.isHost) || players[0];
+  return { controllerId: host?.id || null, controllerName: host?.name || 'เจ้าของห้อง', reason: 'host' };
+}
+
 function startRound(){
   round++;
   phase='game';
@@ -640,11 +663,12 @@ function startRound(){
   roundResults={};
   if(round===1) savedScoresForMatch=false;
 
-  // รีเซ็ตสถานะผู้เล่นทุกคนที่ยังเชื่อมต่ออยู่ให้กลับมาเล่นรอบใหม่ได้
+  // รีเซ็ตสถานะผู้เล่นทุกคนให้กลับมามีชีวิตและเล่นรอบ 2-5 ได้พร้อมกัน
   players.forEach(p=>{
     p.alive = p.connected !== false;
     p.guessed = false;
     p.guessCorrect = false;
+    p.guessedAt = null;
   });
 
   let alivePlayers=players.filter(p=>p.alive);
@@ -692,8 +716,24 @@ function renderRoundEnd(){
   $('guessBtn').disabled=!!me()?.guessed;
   $('guessFeedback').textContent=me()?.guessed?(me().guessCorrect?'ตอบถูก! ได้รับ 1 คะแนน':'ส่งคำตอบแล้ว'):'ตอบได้ 1 ครั้ง';
   $('revealGrid').innerHTML=players.map(p=>`<div class="wordcard"><small>${esc(p.name)} · ${p.alive?'รอด':'ตกรอบ'}</small><strong>${(!p.alive||p.guessed)?esc(wordsByPlayer[p.id]||'—'):'คำยังไม่ถูกเฉลย'}</strong></div>`).join('');
-  $('continueBtn').textContent=round>=5?'ดูผลคะแนน':'เริ่มรอบถัดไป';
-  $('continueBtn').disabled=!isHost;
+
+  const btn = $('continueBtn');
+  const hint = $('continueHint');
+  btn.textContent = round >= 5 ? 'ดูผลคะแนน' : 'เริ่มรอบถัดไป';
+
+  const ctrl = getRoundController();
+  const canPress = (ctrl.controllerId === myId) || (isHost && ctrl.reason !== 'waiting-guess');
+  btn.disabled = !canPress;
+
+  if(ctrl.reason === 'waiting-guess'){
+    hint.textContent = `กำลังรอผู้รอดชีวิตทายคำ: ${ctrl.waitingNames.join(', ')}`;
+  } else if(ctrl.controllerId === myId){
+    hint.textContent = ctrl.reason === 'slowest'
+      ? 'คุณตอบช้าสุดในรอบนี้ — กดปุ่มเพื่อพาทุกคนไปรอบถัดไปพร้อมกัน'
+      : 'กดปุ่มเพื่อพาทุกคนไปรอบถัดไปพร้อมกัน';
+  } else {
+    hint.textContent = `รอ ${ctrl.controllerName} (หรือเจ้าของห้อง) กดเริ่มรอบถัดไป`;
+  }
 }
 function finalGame(){
   phase='final';
@@ -720,7 +760,7 @@ function handleHostMessage(from,msg){
     if(phase!=='lobby'){msg.conn.send({type:'error',message:'เกมเริ่มไปแล้ว ไม่สามารถเข้าร่วมกลางเกมได้'});return}
     if(players.length>=10){let c=players.find(p=>p.id===from)?.conn;if(c)c.send({type:'error',message:'ห้องเต็มแล้ว'});return}
     if(players.some(p=>p.id===from))return;
-    players.push({id:from,userId:msg.userId||null,name:String(msg.name||'ผู้เล่น').slice(0,18),score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:msg.conn});
+    players.push({id:from,isHost:false,userId:msg.userId||null,name:String(msg.name||'ผู้เล่น').slice(0,18),score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:msg.conn});
     msg.conn.send(snapshot());updateLobby();broadcast(snapshot());
   }
   if(msg.type==='mode-select'&&phase==='lobby'){
@@ -740,18 +780,27 @@ function handleHostMessage(from,msg){
     if(!p||!p.alive||p.guessed)return;
     let answer=String(wordsByPlayer[from]||'').trim().toLocaleLowerCase('th');
     let guess=String(msg.answer||'').trim().toLocaleLowerCase('th');
-    p.guessed=true;p.guessCorrect=!!guess&&guess===answer;
+    p.guessed=true;
+    p.guessedAt=Date.now();
+    p.guessCorrect=!!guess&&guess===answer;
     if(p.guessCorrect)p.score++;
     roundResults.players=players.map(({conn,...x})=>({...x}));
     let resultMsg={type:'guess-result',players:roundResults.players,playerId:from,correct:p.guessCorrect,word:wordsByPlayer[from]};
     broadcast(resultMsg);
     if(from===myId)onClientMessage(resultMsg);else renderRoundEnd();
   }
+  if(msg.type==='continue-round'&&phase==='roundEnd'){
+    const ctrl = getRoundController();
+    const allowed = (from === ctrl.controllerId) || (from === myId && ctrl.reason !== 'waiting-guess');
+    if(!allowed) return;
+    if(round >= 5) finalGame();
+    else startRound();
+  }
 }
 async function setUpHost(){
   isHost=true;myId='host-'+uid();
   let name=$('hostName').value.trim()||'เจ้าของห้อง';
-  players=[{id:myId,userId:currentUser?.id||null,name,score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:null}];
+  players=[{id:myId,isHost:true,userId:currentUser?.id||null,name,score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:null}];
   roomCode=code();
   await loadCustomCategoriesFromDB();
   let attempts=0;
@@ -882,7 +931,7 @@ $('dieBtn').onclick=dieModal;
 $('manageCatsBtn').onclick=()=>{if(isHost)openCats()};
 $('startBtn').onclick=()=>{if(!isHost||players.length<2)return toast('ต้องมีผู้เล่นอย่างน้อย 2 คน');players.forEach(p=>p.score=0);round=0;startRound()};
 $('guessBtn').onclick=()=>{let answer=$('guessInput').value.trim();if(!answer)return toast('กรอกคำตอบก่อน');sendHost('guess',{answer})};
-$('continueBtn').onclick=()=>{if(!isHost)return;if(round>=5)finalGame();else startRound()};
+$('continueBtn').onclick=()=>{sendHost('continue-round')};
 $('againBtn').onclick=()=>{if(!isHost)return;players.forEach(p=>p.score=0);round=0;startRound()};
 $('homeBtn').onclick=$('leaveBtn').onclick=()=>{clearInterval(timerHandle);if(peer)peer.destroy();location.reload()};
 
