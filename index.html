@@ -20,6 +20,7 @@ button.secondary{background:#392650;color:white;box-shadow:0 4px 0 #171022;borde
 button.danger{background:linear-gradient(135deg,#ff718c,#ff4771);color:white;box-shadow:0 5px 0 #852c55}
 button.google{background:#fff;color:#202124;box-shadow:0 4px 0 #b7b7c2;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button:disabled{opacity:.45;cursor:not-allowed}
+button.tiny{padding:6px 11px;font-size:12px;border-radius:10px;box-shadow:0 3px 0 #171022}
 input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#160f27;color:white;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 .wrap{max-width:1050px;margin:auto;padding:22px 16px 50px}
@@ -68,9 +69,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 .roundbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
 .tag{font-size:12px;border-radius:8px;background:#3b2451;padding:5px 9px;color:var(--cyan)}
 .modebox{margin:14px 0;padding:14px;border:1px solid #674477;background:#1a122c;border-radius:16px}
-.mode-options{display:flex;gap:8px;flex-wrap:wrap}
-.mode-choice{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:11px;background:#302044;border:1px solid #634477;color:#fff;font-size:13px}
-.mode-choice input{width:auto;accent-color:#ff4fa3}
+.modehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.modehead h3{margin:0}
+.mode-options{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mode-choice{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:11px;background:#302044;border:1px solid #634477;color:#fff;font-size:13px;cursor:pointer;transition:.12s;user-select:none}
+.mode-choice:hover{border-color:var(--cyan)}
+.mode-choice.active{background:#43265d;border-color:var(--yellow)}
+.mode-choice input{width:auto;accent-color:#ff4fa3;cursor:pointer}
+.mode-choice .cnt{color:var(--cyan);font-size:11px}
 .scoretable{width:100%;border-collapse:collapse}
 .scoretable td,.scoretable th{padding:10px;border-bottom:1px solid #4a315d;text-align:left}
 .scoretable th{color:var(--yellow);font-weight:500}
@@ -178,9 +184,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
       </div>
       <div class="notice">ผู้เล่นต้องอยู่ใน Discord เพื่อพูดคุยกัน เกมนี้ไม่มีระบบไมโครโฟน</div>
       <div class="modebox">
-        <h3>🎛️ เลือกหมวดหมู่ที่อยากเล่น</h3>
-        <p class="small">เลือกได้หลายหมวด ระบบจะสุ่มคำจากหมวดที่คุณเลือกเท่านั้น หากไม่เลือก ระบบจะใช้ทุกหมวด</p>
+        <div class="modehead">
+          <h3>🎛️ ติ๊กเลือกหมวดคำที่อยากเล่น</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="secondary tiny" id="selectAllCatsBtn">✓ เลือกทั้งหมด</button>
+            <button type="button" class="secondary tiny" id="clearAllCatsBtn">✕ ล้างที่เลือก</button>
+          </div>
+        </div>
+        <p class="small" style="margin:0 0 6px">ติ๊กได้หลายหมวด ระบบจะสุ่มคำจากหมวดที่คุณเลือกเท่านั้น หากไม่ติ๊กเลยจะใช้ทุกหมวดให้อัตโนมัติ</p>
         <div id="modeOptions" class="mode-options"></div>
+        <div id="modeSummary" class="small" style="margin-top:10px;color:var(--cyan)"></div>
       </div>
       <h3>ผู้เล่น <span id="playerCount">1/10</span></h3>
       <div id="lobbyPlayers" class="players"></div>
@@ -270,9 +283,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
 <script>
 (()=>{'use strict';
 // =====================================================
-// ตั้งค่า Supabase (แก้แค่ตรง SUPABASE_ANON_KEY เป็นคีย์ของคุณ)
-// Project URL: นำมาจากหน้าแรกโปรเจกต์ ROOK1606's Project
-// Anon/Publishable Key: นำมาจากปุ่ม Connect หรือ Project Settings -> API
+// ตั้งค่า Supabase (ใส่ Project URL และ Publishable Key เรียบร้อยแล้ว)
 // =====================================================
 const SUPABASE_URL = 'https://yelmlgcepfvkzjkkfieb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_WMhsJRSAbt8ZR7EIJ3RxWg_ARI8hpBk';
@@ -433,8 +444,6 @@ async function signOutUser(){
 
 // =====================================================
 // ส่วนจัดการ custom_categories (Supabase)
-// หมายเหตุ: รองรับการเก็บคำในคอลัมน์ description (เช่น JSON หรือคั่นด้วย ,)
-// เพื่อไม่ต้องเพิ่มคอลัมน์ใหม่ในตารางที่คุณสร้างไว้แล้ว
 // =====================================================
 function parseWordsFromCategoryRow(row){
   if(Array.isArray(row.words)) return row.words.map(x=>String(x).trim()).filter(Boolean);
@@ -525,7 +534,6 @@ async function saveFinalScoresToDB(sortedPlayers, topScore){
     return;
   }
 
-  // หาข้อมูลของตัวเอง (หรือผู้เล่นที่มี supabaseUserId จริง)
   const myEntryIdx = sortedPlayers.findIndex(p => p.id === myId);
   if(myEntryIdx < 0) return;
 
@@ -537,7 +545,6 @@ async function saveFinalScoresToDB(sortedPlayers, topScore){
   if(statusEl) statusEl.textContent = 'กำลังบันทึกคะแนนลงฐานข้อมูล...';
 
   try {
-    // 1. บันทึกรายการคะแนนรอบนี้ลง match_scores
     const { error: matchErr } = await sb.from('match_scores').insert([{
       player_id: currentUser.id,
       score: Number(myEntry.score) || 0,
@@ -545,7 +552,6 @@ async function saveFinalScoresToDB(sortedPlayers, topScore){
     }]);
     if(matchErr) throw matchErr;
 
-    // 2. อัปเดตยอดรวมใน player_stats
     const { data: prevStats, error: getErr } = await sb
       .from('player_stats')
       .select('total_score, wins, games_played')
@@ -574,20 +580,38 @@ async function saveFinalScoresToDB(sortedPlayers, topScore){
 }
 
 // =====================================================
-// ลอจิกเกมเดิม (PeerJS)
+// ลอจิกเกม (PeerJS + ตัวเลือกหมวดคำ + แก้ไขคนตายรอบ 1 เล่นรอบ 2 ได้)
 // =====================================================
 function sendHost(type,data={}){if(isHost){handleHostMessage(myId,{type,...data})}else if(conn&&conn.open)conn.send({type,...data})}
 function broadcast(msg){if(!isHost)return;players.forEach(p=>{if(p.id===myId||!p.conn||!p.conn.open)return;let safe=JSON.parse(JSON.stringify(msg));if(safe.wordsByPlayer&&safe.phase==='game')delete safe.wordsByPlayer[p.id];if(safe.type==='round-start'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];if(safe.type==='snapshot'&&safe.phase==='game'&&safe.wordsByPlayer)delete safe.wordsByPlayer[p.id];if(safe.roundResults?.words&&safe.roundResults.players){let own=safe.roundResults.players.find(x=>x.id===p.id);if(own?.alive&&!own.guessed)delete safe.roundResults.words[p.id];}p.conn.send(safe)})}
 function snapshot(){return {type:'snapshot',players:players.map(({conn,...p})=>p),round,phase,remaining,roundDuration,wordsByPlayer,roundResults,categories}}
+function updateModeSummary(selected){
+  const el = $('modeSummary');
+  if(!el) return;
+  const activeNames = selected.length ? selected : categories.map(c=>c.name);
+  const totalWords = [...new Set(categories.filter(c=>activeNames.includes(c.name)).flatMap(c=>c.words).filter(Boolean))].length;
+  el.textContent = selected.length
+    ? `เลือกอยู่ ${selected.length} หมวด · รวม ${totalWords} คำ`
+    : `ยังไม่ได้ติ๊กหมวดใด — ระบบจะใช้ทุกหมวด (${categories.length} หมวด · ${totalWords} คำ)`;
+}
 function updateLobby(){
   $('playerCount').textContent=players.length+'/10';
   $('lobbyPlayers').innerHTML=players.map(p=>`<div class="player"><div class="avatar">${esc(p.name[0]||'?')}</div><b>${esc(p.name)}</b>${p.id===myId?'<span class="status">คุณ</span>':''}</div>`).join('');
-  let selected=me()?.modeCategories||categories.map(c=>c.name);
-  $('modeOptions').innerHTML=categories.map(c=>`<label class="mode-choice"><input type="checkbox" data-mode="${esc(c.name)}" ${selected.includes(c.name)?'checked':''}> ${esc(c.name)}</label>`).join('');
+  let selected=me()?.modeCategories;
+  if(!Array.isArray(selected)) selected = categories.map(c=>c.name);
+  $('modeOptions').innerHTML=categories.map(c=>{
+    const isChecked = selected.includes(c.name);
+    return `<label class="mode-choice ${isChecked?'active':''}"><input type="checkbox" data-mode="${esc(c.name)}" ${isChecked?'checked':''}> ${esc(c.name)} <span class="cnt">(${c.words.length})</span></label>`;
+  }).join('');
+  updateModeSummary(selected);
 }
 function updateModeSelection(){
   let selected=$$('input[data-mode]:checked').map(x=>x.dataset.mode);
-  if(!selected.length){toast('ยังไม่ได้เลือกหมวดหมู่ จะใช้ทุกหมวดแทน');selected=categories.map(c=>c.name);$$('input[data-mode]').forEach(x=>x.checked=true)}
+  $$('label.mode-choice').forEach(lbl=>{
+    const cb = lbl.querySelector('input[data-mode]');
+    lbl.classList.toggle('active', !!cb?.checked);
+  });
+  updateModeSummary(selected);
   sendHost('mode-select',{categories:selected});
 }
 function poolForPlayer(p){
@@ -610,9 +634,20 @@ function setTimerText(){
 }
 function hostState(){broadcast(snapshot());if(phase==='lobby')updateLobby();if(phase==='game')updateGame()}
 function startRound(){
-  round++;phase='game';remaining=roundDuration;roundResults={};
+  round++;
+  phase='game';
+  remaining=roundDuration;
+  roundResults={};
   if(round===1) savedScoresForMatch=false;
-  let alivePlayers=players.filter(p=>p.connected);
+
+  // รีเซ็ตสถานะผู้เล่นทุกคนที่ยังเชื่อมต่ออยู่ให้กลับมาเล่นรอบใหม่ได้
+  players.forEach(p=>{
+    p.alive = p.connected !== false;
+    p.guessed = false;
+    p.guessCorrect = false;
+  });
+
+  let alivePlayers=players.filter(p=>p.alive);
   let shuffledPlayers=[...alivePlayers].sort(()=>Math.random()-.5);
   wordsByPlayer={};let used=new Set();
   for(let p of shuffledPlayers){
@@ -621,8 +656,10 @@ function startRound(){
     let word=pool[Math.floor(Math.random()*pool.length)];
     wordsByPlayer[p.id]=word;used.add(word);
   }
-  players.forEach(p=>{p.alive=!!p.connected;p.guessed=false;p.guessCorrect=false});
-  hostState();show('game');updateGame();
+  $('guessArea')?.classList.add('hidden');
+  hostState();
+  show('game');
+  updateGame();
   broadcast({type:'round-start',round,remaining,wordsByPlayer,players:players.map(({conn,...p})=>p)});
   startTimer();
 }
@@ -667,7 +704,6 @@ function finalGame(){
   $('finalScores').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td></tr>`).join('');
   show('final');
   broadcast({type:'final',players:players.map(({conn,...p})=>p)});
-  // บันทึกคะแนนลง Supabase สำหรับผู้เล่นที่ล็อกอินอยู่
   saveFinalScoresToDB(sorted, top);
 }
 function dieModal(){
@@ -772,7 +808,18 @@ function onClientMessage(m){
     else if(phase==='final'){finalGame()}
     return;
   }
-  if(m.type==='round-start'){round=m.round;remaining=m.remaining;wordsByPlayer=m.wordsByPlayer;players=m.players;savedScoresForMatch=false;show('game');updateGame()}
+  if(m.type==='round-start'){
+    round=m.round;
+    remaining=m.remaining;
+    wordsByPlayer=m.wordsByPlayer||{};
+    players=m.players||players;
+    roundResults={};
+    savedScoresForMatch=false;
+    $('guessArea')?.classList.add('hidden');
+    show('game');
+    updateGame();
+    return;
+  }
   if(m.type==='tick'){remaining=m.remaining;players=m.players;updateGame()}
   if(m.type==='round-end'){roundResults=m.roundResults;round=m.round;players=m.players;wordsByPlayer=roundResults.words;renderRoundEnd()}
   if(m.type==='guess-result'){
@@ -820,6 +867,15 @@ $('logoutBtn').onclick=signOutUser;
 $('reloadCatsBtn').onclick=async()=>{await loadCustomCategoriesFromDB();toast('โหลดหมวดคำล่าสุดแล้ว')};
 
 $('modeOptions').addEventListener('change',e=>{if(e.target.matches('input[data-mode]'))updateModeSelection()});
+$('selectAllCatsBtn').onclick=()=>{
+  $$('input[data-mode]').forEach(x=>x.checked=true);
+  updateModeSelection();
+};
+$('clearAllCatsBtn').onclick=()=>{
+  $$('input[data-mode]').forEach(x=>x.checked=false);
+  updateModeSelection();
+};
+
 $('createBtn').onclick=setUpHost;
 $('joinBtn').onclick=joinRoom;
 $('dieBtn').onclick=dieModal;
