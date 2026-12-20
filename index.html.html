@@ -271,6 +271,7 @@ const $$=sel=>Array.from(document.querySelectorAll(sel));
 let currentUser=null,currentProfile=null,savedScoresForMatch=false;
 let peer=null,conn=null,isHost=false,roomCode='',myId='',players=[],round=0,phase='home',roundDuration=180,remaining=180,timerHandle=null,guessDuration=90,guessRemaining=90,guessTimerHandle=null,wordsByPlayer={};
 let categories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),roundResults={},joining=false;
+let dropTimers={},myName='',joinedOnce=false,lastMsgAt=0,lastSyncAt=0,lastSig='',pendingMsgs=[],retryTimer=null,hbHandle=null,watchdogHandle=null,guessAckTimer=null;
 function show(id){['home','lobby','game','roundEnd','final'].forEach(x=>$(x).classList.toggle('hidden',x!==id));phase=id}
 function toast(s){$('toastRoot').innerHTML='<div class="toast">'+esc(s)+'</div>';setTimeout(()=>$('toastRoot').innerHTML='',2600)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -341,7 +342,20 @@ async function saveFinalScoresToDB(sorted,top){
     if(el)el.textContent='✓ บันทึกคะแนนสำเร็จ';
   }catch(e){if(el)el.textContent='บันทึกคะแนนไม่สำเร็จ: '+e.message}
 }
-function sendHost(type,data={}){if(isHost)handleHostMessage(myId,{type,...data});else if(conn&&conn.open)conn.send({type,...data})}
+function setNet(ok){
+  let b=$('netBanner');
+  if(!b){b=document.createElement('div');b.id='netBanner';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;padding:8px 12px;text-align:center;font-weight:700;background:#ff4d6d;color:#fff;font-size:14px;display:none';b.textContent='⚠ การเชื่อมต่อหลุด กำลังเชื่อมต่อใหม่...';document.body.appendChild(b)}
+  b.style.display=ok?'none':'block';
+}
+function sendHost(type,data={}){
+  if(isHost){handleHostMessage(myId,{type,...data});return}
+  const m={type,...data};
+  if(conn&&conn.open){try{conn.send(m);return}catch(_e){}}
+  if(type!=='sync')pendingMsgs=pendingMsgs.filter(x=>x.type!==type).concat([m]);
+  setNet(false);ensureLink();
+}
+function flushPending(){const q=pendingMsgs;pendingMsgs=[];q.forEach(m=>{try{conn.send(m)}catch(_e){}})}
+function requestSync(){if(isHost||Date.now()-lastSyncAt<3000)return;lastSyncAt=Date.now();sendHost('sync')}
 function broadcast(msg){
   if(!isHost)return;
   const clean=Object.assign({},msg);
@@ -354,6 +368,7 @@ function broadcast(msg){
   });
 }
 function snapshot(){return{type:'snapshot',players:safePlayers(),round,phase,remaining,roundDuration,guessRemaining,guessDuration,wordsByPlayer:{...wordsByPlayer},roundResults,categories}}
+function snapshotFor(pid){const s=snapshot();if(phase==='game'&&s.wordsByPlayer)delete s.wordsByPlayer[pid];return s}
 function updateLobby(){
   $('playerCount').textContent=players.length+'/10';
   $('lobbyPlayers').innerHTML=players.map(p=>`<div class="player"><div class="avatar">${esc(p.name[0]||'?')}</div><b>${esc(p.name)}</b>${p.id===myId?'<span class="status">คุณ</span>':''}</div>`).join('');
@@ -390,7 +405,7 @@ function updateGame(){
   $('wordGrid').innerHTML=players.filter(p=>p.id!==myId).map(p=>`<div class="wordcard ${p.alive?'':'dead'}"><small>${esc(p.name)} ${p.alive?'':'· ตายแล้ว'}</small><strong>${esc(wordsByPlayer[p.id]||'—')}</strong></div>`).join('');
   setTimerText();
 }
-function hostState(){broadcast(snapshot());if(phase==='lobby')updateLobby();if(phase==='game')updateGame()}
+function hostState(){broadcast(snapshot());if(phase==='lobby')updateLobby();if(phase==='game')updateGame();if(phase==='roundEnd')renderRoundEnd()}
 function getRoundController(){
   const alive=players.filter(p=>p.alive&&p.connected!==false);
   const notGuessed=alive.filter(p=>!p.guessed);
@@ -416,7 +431,7 @@ function startRound(){
     const word=pool[Math.floor(Math.random()*pool.length)];
     wordsByPlayer[p.id]=word;used.add(word);
   }
-  $('guessArea')?.classList.add('hidden');
+  $('guessArea')?.classList.add('hidden');$('guessInput').value='';
   show('game');updateGame();
   broadcast({type:'round-start',round,phase:'game',remaining,wordsByPlayer:{...wordsByPlayer},players:safePlayers()});
   clearInterval(timerHandle);
@@ -461,7 +476,8 @@ function renderRoundEnd(){
   $('guessArea').classList.toggle('hidden',!alive);
   $('guessInput').disabled=!!m?.guessed;$('guessBtn').disabled=!!m?.guessed;
   setGuessTimerText();
-  $('guessFeedback').textContent=m?.guessed?(m.guessCorrect?'ตอบถูก! +1 คะแนน':(m.guessTimedOut?'หมดเวลาทายคำแล้ว':'ส่งคำตอบแล้ว')):'มีเวลาทายคำ 1:30 นาที · ตอบได้ 1 ครั้ง';
+  const myWord=wordsByPlayer[myId]||'—';
+  $('guessFeedback').textContent=m?.guessed?(m.guessCorrect?'✅ ตอบถูก! +1 คะแนน · คำของคุณคือ “'+myWord+'”':(m.guessTimedOut?'⏰ หมดเวลาทายคำ · คำของคุณคือ “'+myWord+'”':'❌ ตอบผิด · คำที่ถูกต้องคือ “'+myWord+'”')):'มีเวลาทายคำ 1:30 นาที · ตอบได้ 1 ครั้ง';
   $('revealGrid').innerHTML=players.map(p=>`<div class="wordcard"><small>${esc(p.name)} · ${p.alive?'รอด':'ตกรอบ'}</small><strong>${(!p.alive||p.guessed)?esc(wordsByPlayer[p.id]||'—'):'คำยังไม่ถูกเฉลย'}</strong></div>`).join('');
   const btn=$('continueBtn'),hint=$('continueHint');
   btn.textContent=round>=5?'ดูผลคะแนน':'เริ่มรอบถัดไป';
@@ -492,9 +508,22 @@ function dieModal(){
 function handleHostMessage(from,msg){
   if(!isHost)return;
   if(msg.type==='join'){
-    if(phase!=='lobby'){msg.conn.send({type:'error',message:'เกมเริ่มไปแล้ว'});return}
+    const ex=players.find(p=>p.id===from);
+    if(ex){
+      clearTimeout(dropTimers[from]);
+      const old=ex.conn;ex.conn=msg.conn;ex.connected=true;
+      if(old&&old!==msg.conn){try{old.close()}catch(_e){}}
+      try{msg.conn.send(snapshotFor(from))}catch(_e){}
+      hostState();return;
+    }
+    if(phase!=='lobby'){msg.conn.send({type:'error',message:'เกมเริ่มไปแล้ว',fatal:true});return}
+    if(players.length>=10){msg.conn.send({type:'error',message:'ห้องเต็มแล้ว',fatal:true});return}
     players.push({id:from,isHost:false,name:String(msg.name||'ผู้เล่น').slice(0,18),score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:msg.conn});
-    msg.conn.send(snapshot());updateLobby();broadcast(snapshot());
+    msg.conn.send(snapshotFor(from));updateLobby();broadcast(snapshot());
+  }
+  if(msg.type==='sync'){
+    const p=players.find(x=>x.id===from);
+    if(p&&p.conn&&p.conn.open){try{p.conn.send(snapshotFor(from))}catch(_e){}}
   }
   if(msg.type==='mode-select'&&phase==='lobby'){const p=players.find(x=>x.id===from);if(p)p.modeCategories=msg.categories||[];hostState()}
   if(msg.type==='eliminate'&&phase==='game'){
@@ -510,7 +539,7 @@ function handleHostMessage(from,msg){
     roundResults.players=safePlayers();
     if(players.filter(x=>x.alive&&x.connected!==false&&!x.guessed).length===0){clearInterval(guessTimerHandle);guessRemaining=0}
     const res={type:'guess-result',players:safePlayers(),playerId:from,correct:p.guessCorrect,word:wordsByPlayer[from],guessRemaining};
-    broadcast(res);if(from===myId)onClientMessage(res);else renderRoundEnd();
+    broadcast(res);renderRoundEnd();
   }
   if(msg.type==='continue-round'&&phase==='roundEnd'){
     const ctrl=getRoundController();if(ctrl.reason==='waiting-guess')return;
@@ -519,32 +548,104 @@ function handleHostMessage(from,msg){
     if(round>=5)finalGame();else startRound();
   }
 }
+function onPlayerConnClose(c){
+  const p=players.find(x=>x.conn===c);
+  if(!p)return;
+  p.connected=false;p.conn=null;
+  if(phase==='lobby'){players=players.filter(x=>x!==p)}
+  else if(phase==='game'&&p.alive){
+    clearTimeout(dropTimers[p.id]);
+    dropTimers[p.id]=setTimeout(()=>{
+      if(!p.connected&&p.alive&&phase==='game'){
+        p.alive=false;hostState();
+        if(players.filter(x=>x.alive).length<=1)endRound('เหลือผู้รอดชีวิตคนสุดท้าย');
+      }
+    },20000);
+  }
+  hostState();
+}
+function startHostPeer(){
+  peer=new Peer('taboo-'+roomCode.toLowerCase());
+  peer.on('open',()=>{
+    if(phase==='home'){show('lobby');$('roomCodeDisplay').textContent=roomCode;updateLobby()}
+    $('connectionStatus').textContent='● ออนไลน์';$('connectionStatus').classList.add('online');
+    if(!hbHandle)hbHandle=setInterval(()=>{if(isHost)broadcast({type:'hb',phase,round,players:safePlayers(),guessRemaining})},2000);
+  });
+  peer.on('disconnected',()=>{$('connectionStatus').textContent='● กำลังเชื่อมต่อใหม่';$('connectionStatus').classList.remove('online');try{peer.reconnect()}catch(_e){}});
+  peer.on('error',e=>{
+    if(e&&e.type==='unavailable-id'&&phase==='home'){roomCode=code();try{peer.destroy()}catch(_e){}startHostPeer();return}
+    toast('การเชื่อมต่อมีปัญหา: '+((e&&(e.type||e.message))||'unknown'));
+  });
+  peer.on('connection',c=>{
+    c.on('data',m=>{
+      if(m&&m.type==='join')c.pid=String(m.token||c.peer);
+      handleHostMessage(c.pid||c.peer,{...m,conn:c});
+    });
+    c.on('close',()=>onPlayerConnClose(c));
+    c.on('error',()=>onPlayerConnClose(c));
+  });
+}
 async function setUpHost(){
   isHost=true;myId='host-'+uid();
   players=[{id:myId,isHost:true,name:$('hostName').value.trim()||'เจ้าของห้อง',score:0,alive:true,connected:true,modeCategories:categories.map(c=>c.name),conn:null}];
   roomCode=code();await loadCustomCategoriesFromDB();
-  peer=new Peer('taboo-'+roomCode.toLowerCase());
-  peer.on('open',()=>{show('lobby');$('roomCodeDisplay').textContent=roomCode;$('connectionStatus').textContent='● ออนไลน์';$('connectionStatus').classList.add('online');updateLobby()});
-  peer.on('connection',c=>{
-    c.on('data',m=>handleHostMessage(c.peer,{...m,conn:c}));
-    c.on('close',()=>{const p=players.find(x=>x.id===c.peer);if(p){p.connected=false;if(phase==='game'&&p.alive){p.alive=false;hostState();if(players.filter(x=>x.alive).length<=1)endRound('เหลือผู้รอดชีวิตคนสุดท้าย')}updateLobby()}});
+  startHostPeer();
+}
+function ensureLink(){if(!isHost&&roomCode&&joinedOnce&&!joining&&!(conn&&conn.open))connectToHost()}
+function connectToHost(){
+  if(joining)return;
+  joining=true;
+  const old=peer;peer=null;conn=null;
+  try{if(old)old.destroy()}catch(_e){}
+  const pr=new Peer();peer=pr;
+  const fail=()=>{
+    if(peer!==pr)return;
+    joining=false;
+    if(!joinedOnce){toast('เชื่อมต่อห้องไม่สำเร็จ ตรวจรหัสห้องแล้วลองใหม่');return}
+    setNet(false);clearTimeout(retryTimer);
+    retryTimer=setTimeout(()=>{if(!(conn&&conn.open))connectToHost()},2000);
+  };
+  pr.on('open',()=>{
+    if(peer!==pr)return;
+    const c=pr.connect('taboo-'+roomCode.toLowerCase(),{reliable:true});conn=c;
+    c.on('open',()=>{if(conn!==c)return;joining=false;joinedOnce=true;lastMsgAt=Date.now();setNet(true);c.send({type:'join',name:myName,token:myId});flushPending()});
+    c.on('data',m=>{if(conn===c)onClientMessage(m)});
+    c.on('close',()=>{if(conn===c){conn=null;fail()}});
+    c.on('error',()=>{if(conn===c){conn=null;fail()}});
   });
+  pr.on('error',()=>fail());
+  setTimeout(()=>{if(joining&&peer===pr&&!(conn&&conn.open))fail()},10000);
 }
 function joinRoom(){
   if(joining)return;
   const name=$('joinName').value.trim()||'ผู้เล่น';roomCode=$('joinCode').value.trim().toUpperCase();
   if(roomCode.length!==5)return toast('กรอกรหัสห้อง 5 ตัว');
-  joining=true;isHost=false;peer=new Peer();
-  peer.on('open',id=>{
-    myId=id;conn=peer.connect('taboo-'+roomCode.toLowerCase(),{reliable:true});
-    conn.on('open',()=>{joining=false;conn.send({type:'join',name})});
-    conn.on('data',onClientMessage);
-  });
+  isHost=false;myName=name;myId='p-'+uid();joinedOnce=false;
+  connectToHost();
+  if(!watchdogHandle)watchdogHandle=setInterval(()=>{
+    if(isHost||!joinedOnce||joining)return;
+    if(!(conn&&conn.open)||Date.now()-lastMsgAt>8000){setNet(false);connectToHost()}
+  },3000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!isHost&&joinedOnce){lastMsgAt=Date.now();sendHost('sync')}});
+window.addEventListener('online',()=>{if(!isHost&&joinedOnce){lastMsgAt=0}});
+function rerenderCurrent(){
+  if(phase==='lobby')updateLobby();else if(phase==='game')updateGame();else if(phase==='roundEnd')renderRoundEnd();
 }
 function onClientMessage(m){
-  if(m.type==='error')return toast(m.message);
-  if(m.type==='snapshot'){players=m.players;round=m.round;phase=m.phase;remaining=m.remaining;roundDuration=m.roundDuration;if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;wordsByPlayer=m.wordsByPlayer||{};roundResults=m.roundResults||{};categories=m.categories||categories;if(phase==='lobby'){show('lobby');$('roomCodeDisplay').textContent=roomCode;updateLobby()}else if(phase==='game'){show('game');updateGame()}else if(phase==='roundEnd')renderRoundEnd();else if(phase==='final')finalGame()}
-  if(m.type==='round-start'){round=m.round;remaining=m.remaining;wordsByPlayer=m.wordsByPlayer||{};players=m.players||players;roundResults={};savedScoresForMatch=false;$('guessArea')?.classList.add('hidden');show('game');updateGame()}
+  if(!m||isHost)return;
+  lastMsgAt=Date.now();
+  if(m.type==='error'){toast(m.message);if(m.fatal)setTimeout(()=>location.reload(),1800);return}
+  if(m.type==='hb'){
+    if(phase==='home')return;
+    if(m.phase!==phase||m.round!==round){requestSync();return}
+    if(typeof m.guessRemaining==='number'&&phase==='roundEnd'){guessRemaining=m.guessRemaining;setGuessTimerText()}
+    const sig=JSON.stringify(m.players);
+    if(sig!==lastSig){lastSig=sig;players=m.players;rerenderCurrent()}
+    return;
+  }
+  if(m.type==='snapshot'){lastSig='';players=m.players;round=m.round;phase=m.phase;remaining=m.remaining;roundDuration=m.roundDuration;if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;wordsByPlayer=m.wordsByPlayer||{};roundResults=m.roundResults||{};categories=m.categories||categories;if(phase==='lobby'){show('lobby');$('roomCodeDisplay').textContent=roomCode;updateLobby()}else if(phase==='game'){show('game');updateGame()}else if(phase==='roundEnd')renderRoundEnd();else if(phase==='final')finalGame()}
+  if(m.type==='round-start'){round=m.round;remaining=m.remaining;wordsByPlayer=m.wordsByPlayer||{};players=m.players||players;roundResults={};lastSig='';savedScoresForMatch=false;$('guessArea')?.classList.add('hidden');$('guessInput').value='';show('game');updateGame()}
   if(m.type==='tick'){
     remaining=m.remaining;players=m.players;
     if(m.round)round=m.round;
@@ -553,8 +654,8 @@ function onClientMessage(m){
     updateGame();
   }
   if(m.type==='guess-tick'){if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;if(m.players)players=m.players;setGuessTimerText()}
-  if(m.type==='round-end'){roundResults=m.roundResults;round=m.round;players=m.players;if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;wordsByPlayer=roundResults.words;renderRoundEnd()}
-  if(m.type==='guess-result'){players=m.players;roundResults.players=m.players;if(m.playerId===myId){wordsByPlayer[myId]=m.word;$('guessInput').disabled=true;$('guessBtn').disabled=true;$('guessFeedback').textContent=(m.correct?'ถูกต้อง! +1 คะแนน · ':'ยังไม่ถูกต้อง · ')+'คำของคุณคือ '+m.word}renderRoundEnd()}
+  if(m.type==='round-end'){roundResults=m.roundResults;round=m.round;players=m.players;lastSig='';if(typeof m.guessRemaining==='number')guessRemaining=m.guessRemaining;wordsByPlayer=roundResults.words||wordsByPlayer;renderRoundEnd()}
+  if(m.type==='guess-result'){players=m.players;roundResults=roundResults||{};roundResults.players=m.players;lastSig='';if(m.word!==undefined)wordsByPlayer[m.playerId]=m.word;renderRoundEnd()}
   if(m.type==='final'){players=m.players;finalGame()}
 }
 $('copyCodeBtn').onclick=async()=>{
@@ -572,7 +673,15 @@ $('selectAllCatsBtn').onclick=()=>{$$('input[data-mode]').forEach(x=>x.checked=t
 $('clearAllCatsBtn').onclick=()=>{$$('input[data-mode]').forEach(x=>x.checked=false);updateModeSelection()};
 $('createBtn').onclick=setUpHost;$('joinBtn').onclick=joinRoom;$('dieBtn').onclick=dieModal;
 $('startBtn').onclick=()=>{if(!isHost||players.length<2)return toast('ต้องมีผู้เล่นอย่างน้อย 2 คน');players.forEach(p=>p.score=0);round=0;startRound()};
-$('guessBtn').onclick=()=>{const answer=$('guessInput').value.trim();if(!answer)return toast('กรอกคำตอบก่อน');sendHost('guess',{answer})};
+$('guessBtn').onclick=()=>{
+  const answer=$('guessInput').value.trim();if(!answer)return toast('กรอกคำตอบก่อน');
+  const b=$('guessBtn');b.disabled=true;$('guessFeedback').textContent='กำลังส่งคำตอบ...';
+  sendHost('guess',{answer});
+  clearTimeout(guessAckTimer);
+  guessAckTimer=setTimeout(()=>{
+    if(phase==='roundEnd'&&!me()?.guessed){b.disabled=false;$('guessFeedback').textContent='ยังไม่ได้รับการยืนยันจากห้อง กดส่งอีกครั้งได้';requestSync()}
+  },5000);
+};
 $('continueBtn').onclick=()=>sendHost('continue-round');
 $('againBtn').onclick=()=>{if(!isHost)return;players.forEach(p=>p.score=0);round=0;startRound()};
 $('homeBtn').onclick=$('leaveBtn').onclick=()=>{clearInterval(timerHandle);clearInterval(guessTimerHandle);if(peer)peer.destroy();location.reload()};
