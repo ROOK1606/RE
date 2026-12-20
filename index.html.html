@@ -261,10 +261,18 @@ const SUPABASE_URL='https://yelmlgcepfvkzjkkfieb.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_WMhsJRSAbt8ZR7EIJ3RxWg_ARI8hpBk';
 const sb=(window.supabase&&SUPABASE_URL.startsWith('http')&&SUPABASE_ANON_KEY)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const DEFAULT_CATEGORIES=[
-  {name:'อาหาร',words:['ผัดไทย','ส้มตำ','ชานม','พิซซ่า','กะเพรา','หมูกระทะ','ไอศกรีม','ซูชิ','ข้าวมันไก่','ทุเรียน','มะม่วง','ขนมปัง'],isLocal:true},
-  {name:'สิ่งของ',words:['โทรศัพท์','หมอน','รองเท้า','แว่นตา','กระเป๋า','นาฬิกา','ร่ม','กุญแจ','พัดลม','ดินสอ','กระจก','ผ้าห่ม'],isLocal:true},
-  {name:'สถานที่',words:['โรงเรียน','ทะเล','สนามบิน','โรงพยาบาล','ตลาด','ห้องสมุด','สวนสนุก','วัด','โรงหนัง','ร้านกาแฟ','สถานีรถไฟ','ภูเขา'],isLocal:true},
-  {name:'บันเทิง',words:['หนังผี','การ์ตูน','นักร้อง','เกม','ซีรีส์','คอนเสิร์ต','ไอดอล','ฟุตบอล','เต้น','ร้องเพลง','ยูทูบ','ละคร'],isLocal:true}
+  {name:'อาหาร',words:['ผัดไทย','ส้มตำ','ชานม','พิซซ่า','กะเพรา','หมูกระทะ','ไอศกรีม','ซูชิ','ข้าวมันไก่','ทุเรียน','มะม่วง','ขนมปัง','ต้มยำ','ข้าวเหนียว','ชาบู','ราเมน','ไก่ทอด','หมูปิ้ง','บิงซู','โจ๊ก','ก๋วยเตี๋ยว','ข้าวผัด','แกงเขียวหวาน','ไข่เจียว','ปลาหมึกย่าง','ส้มตำปูปลาร้า','ลูกชิ้น','โรตี','เฟรนช์ฟรายส์','แฮมเบอร์เกอร์','สเต็ก','ชานมไข่มุก','กาแฟ','โอเลี้ยง','น้ำแข็งใส','ขนมครก','มัตจะ','ครัวซองต์','โดนัท','ข้าวหมูแดง','บะหมี่เกี๊ยว','หอยทอด','ยำวุ้นเส้น','แซนด์วิช','ไส้กรอก','ปาท่องโก๋','เต้าหู้','ข้าวเหนียวมะม่วง','ผลไม้รวม','ชีสเค้ก'],isLocal:true},
+  {name:'สิ่งของ',words:['โทรศัพท์','หมอน','รองเท้า','แว่นตา','กระเป๋า','นาฬิกา','ร่ม','กุญแจ','พัดลม','ดินสอ','กระจก','ผ้าห่ม','ไม้บรรทัด','ที่ชาร์จ','หูฟัง','รีโมท','แก้วน้ำ','กรรไกร','หวี','เก้าอี้','โต๊ะ','ตู้เย็น','หม้อหุงข้าว','ไมโครเวฟ','กล้องถ่ายรูป','แว่นกันแดด','หมวก','ผ้าเช็ดตัว','สบู่','แปรงสีฟัน','ยางลบ','ปากกา','สมุด','ไฟฉาย','เทียน','จักรยาน','มอเตอร์ไซค์','ตุ๊กตา','ลูกโป่ง','ของขวัญ','กล่อง','ถุงเท้า','เข็มขัด','กระเป๋าสตางค์','แล็ปท็อป','เมาส์','คีย์บอร์ด','ลำโพง','ปลั๊กไฟ','พลั่ว'],isLocal:true},
+  {name:'สถานที่',words:['โรงเรียน','ทะเล','สนามบิน','โรงพยาบาล','ตลาด','ห้องสมุด','สวนสนุก','วัด','โรงหนัง','ร้านกาแฟ','สถานีรถไฟ','ภูเขา','ห้างสรรพสินค้า','ร้านสะดวกซื้อ','สวนสาธารณะ','สนามกีฬา','ธนาคาร','ที่ทำการไปรษณีย์','ปั๊มน้ำมัน','ตลาดนัด','ตลาดน้ำ','น้ำตก','เกาะ','ถ้ำ','พิพิธภัณฑ์','สวนสัตว์','ฟิตเนส','โรงแรม','รีสอร์ท','หอพัก','มหาวิทยาลัย','ห้องน้ำ','ห้องครัว','ห้องนอน','ดาดฟ้า','ซอย','สะพาน','ท่าเรือ','สถานีตำรวจ','ร้านตัดผม','ร้านเกม','โรงอาหาร','หาดทราย','ไร่','ทุ่งนา','กรุงเทพ','เชียงใหม่','ภูเก็ต','พัทยา','เขาใหญ่'],isLocal:true},
+  {name:'บันเทิง',words:['หนังผี','การ์ตูน','นักร้อง','เกม','ซีรีส์','คอนเสิร์ต','ไอดอล','ฟุตบอล','เต้น','ร้องเพลง','ยูทูบ','ละคร','อนิเมะ','มังงะ','คาราโอเกะ','ตลก','สแตนด์อัพ','นักแสดง','ผู้กำกับ','เทศกาลดนตรี','เพลย์ลิสต์','ศิลปิน','ติ่ง','แฟนคลับ','บอยแบนด์','เกิร์ลกรุ๊ป','หนังรัก','หนังแอคชั่น','ซูเปอร์ฮีโร่','พากย์ไทย','ซับไทย','เน็ตฟลิกซ์','ตัวอย่างหนัง','รางวัลออสการ์','รายการเรียลลิตี้','ประกวดร้องเพลง','มวย','วอลเลย์บอล','แบดมินตัน','บาสเกตบอล','ว่ายน้ำ','วิ่ง','ปั่นจักรยาน','ตกปลา','ถ่ายรูป','วาดรูป','อ่านนิยาย','ปริศนา','หมากรุก','บอร์ดเกม'],isLocal:true},
+  {name:'คำติดปาก',words:['จริงดิ','เออ','ก็ได้','แบบว่า','คือแบบ','เดี๋ยวนะ','โอเค','ไม่เป็นไร','สรุปว่า','จริงๆ แล้ว','อะไรนะ','งั้นเหรอ','ใช่ปะ','นั่นแหละ','ว่าไง','เอาจริง','ขอโทษนะ','ขอบคุณ','ไม่รู้สิ','แป๊บนึง','ช่วยด้วย','เอาไงดี','ไม่เอา','เอาสิ','สู้ๆ','ไปเลย','โอ้โห','หิวจัง','ง่วงจัง','เบื่อ','เหนื่อย','ได้เลย','ใช่เลย','ก็ว่าแล้ว','ประมาณนั้น','ช่างมัน','จริงด้วย','ไม่น่าเชื่อ','แน่นอน','บอกแล้ว','ลองดูสิ','ใจเย็นๆ','เอ่อ','อืม','ไม่เป็นไรนะ','เดี๋ยวตามไป','ถึงไหนแล้ว','กินข้าวยัง','ว่างปะ','ไปด้วยกัน'],isLocal:true},
+  {name:'คำฮิต',words:['ปัง','เกินต้าน','ฟิน','จึ้ง','ฉ่ำ','เซ็ง','ซึ้ง','จุกอก','มูฟออน','ติดแกลม','เด๊ดสะมอเร่','แซ่บ','ชิล','ดราม่า','ฟาด','เริ่ด','เอ็นดู','นอยด์','หลุดโลก','ปลื้ม','สายหวาน','เม้าท์','แคปไว้','แบกรับ','ตกม้าตาย','เฟลก','ตึงๆ','ว้ายกรี๊ด','ปังปุริเย่','โคตร','สุดยอด','ว้าว','ฮาก๊าก','เกรียน','เท','ไวรัล','เทรนด์','คอนเทนต์','แฟนด้อม','สปอย','ตัวตึง','ตัวแม่','เมนเตอร์','ผีเข้า','ยืนหนึ่ง','ฮอตฮิต','ปัง ปัง','ปัดโธ่','อินไซต์','สตอรี่','เสียงแตก'],isLocal:true},
+  {name:'คำที่เผลอพูด',words:['ใช่','ไม่','ครับ','ค่ะ','นะ','อะไร','ทำไม','ได้','จ้า','ฮะ','ก็','แล้ว','แต่','เพราะ','เหมือนกัน','ไม่รู้','อ๋อ','เนี่ย','ว่า','ผม','ฉัน','เรา','เธอ','คุณ','เขา','มัน','ที่','และ','หรือ','ถ้า','เมื่อ','อีก','มาก','นิดหน่อย','ตอนนี้','วันนี้','พรุ่งนี้','เมื่อวาน','ที่นี่','ตรงนั้น','อยู่','เป็น','มี','ไป','มา','ดู','พูด','คิด','กิน','นอน'],isLocal:true},
+  {name:'เกม',words:['มายคราฟต์','โรบล็อกซ์','ฟรีไฟร์','อาร์โอวี','เกนชิน','วาโลแรนต์','อะมอง อัส','พับจี','โปเกมอน','มาริโอ้','ซอนิค','เซลด้า','ฟอร์ตไนต์','บอส','เลเวล','ดันเจี้ยน','สกิล','คริติคอล','ไอเทม','เควสต์','เซิร์ฟเวอร์','แลค','บัฟ','เนิร์ฟ','ฟาร์ม','รีสปอน','ฮีลเลอร์','แทงค์','กิลด์','เพ็ต','กาชา','อัลติเมต','คูลดาวน์','แพตช์','สกิน','มอนสเตอร์','ดรอป','สปอว์น','แรงค์','โปรเพลเยอร์','ทาวเวอร์ดีเฟนส์','เวฟ','ยูนิต','ลีกออฟเลเจนด์','สตีม','คอนโซล','จอยสติ๊ก','สตรีมเมอร์','เซฟพอยต์','ท้ายเกม'],isLocal:true},
+  {name:'โซเชียลและเทคโนโลยี',words:['ไลฟ์','แชท','สตอรี่','แคปชัน','รีล','ฟอลโลว์','ไลก์','แท็ก','แฮชแท็ก','สตรีม','อินฟลูเอนเซอร์','โพสต์','คอมเมนต์','แชร์','ดีเอ็ม','อินเทอร์เน็ต','ไวไฟ','บลูทูธ','แอปพลิเคชัน','อัปเดต','รหัสผ่าน','แบตเตอรี่','เอไอ','โดรน','หุ่นยนต์','เซลฟี่','ฟิลเตอร์','อีโมจิ','สติกเกอร์','มีม','คลิป','พอดแคสต์','บล็อก','ออนไลน์','ออฟไลน์','ดาวน์โหลด','อัปโหลด','คลาวด์','แฮ็ก','บั๊ก'],isLocal:true},
+  {name:'สัตว์',words:['แมว','หมา','ช้าง','ยีราฟ','ม้าลาย','เสือ','สิงโต','ลิง','กระต่าย','หนู','ปลาทอง','ฉลาม','โลมา','วาฬ','เต่า','จระเข้','งู','กบ','นกฮูก','นกแก้ว','เป็ด','ไก่','หมู','วัว','ควาย','แพนด้า','หมีขั้วโลก','เพนกวิน','จิงโจ้','โคอาลา','ผีเสื้อ','ผึ้ง','มด','แมงมุม','ปลาหมึก','ปู','กุ้ง','หอยทาก','กระรอก','ค้างคาว'],isLocal:true},
+  {name:'อาชีพ',words:['หมอ','พยาบาล','ครู','ตำรวจ','ทหาร','นักบิน','พ่อครัว','ช่างตัดผม','โปรแกรมเมอร์','นักข่าว','ทนายความ','วิศวกร','สถาปนิก','เกษตรกร','คนขับแท็กซี่','พนักงานส่งอาหาร','แอร์โฮสเตส','นักดับเพลิง','ช่างไฟ','ช่างภาพ','นักบัญชี','เภสัชกร','ทันตแพทย์','นักวิทยาศาสตร์','นักแปล','ยูทูบเบอร์','สตรีมเมอร์','นักกีฬา','คนเลี้ยงสัตว์','พนักงานออฟฟิศ'],isLocal:true},
+  {name:'ชีวิตประจำวัน',words:['แปรงฟัน','อาบน้ำ','ตื่นนอน','กินข้าว','ล้างจาน','ซักผ้า','ทำการบ้าน','เข้าเรียน','เลิกงาน','รถติด','ขึ้นรถไฟฟ้า','รอเพื่อน','เดินเล่น','ดูหนัง','นอนดึก','ตื่นสาย','ซื้อของ','ทำกับข้าว','กวาดบ้าน','จ่ายตลาด','โทรหาแม่','ส่งการบ้าน','เข้าคิว','นัดเพื่อน','เติมน้ำมัน','ตัดผม','ไปธนาคาร','ชาร์จแบต','ออกกำลังกาย','พักผ่อน'],isLocal:true}
 ];
 const $=id=>document.getElementById(id);
 const $$=sel=>Array.from(document.querySelectorAll(sel));
@@ -320,7 +328,7 @@ async function loadCustomCategoriesFromDB(){
       const item={id:r.id,owner_id:r.owner_id,name:r.title,words,isLocal:false};
       if(i>=0)merged[i]=item;else merged.push(item);
     });
-    categories=merged;
+    categories=merged;applyLocalCats();
     if(phase==='lobby')(isHost?hostState():updateLobby());
   }catch(_e){}
 }
@@ -342,6 +350,93 @@ async function saveFinalScoresToDB(sorted,top){
     if(el)el.textContent='✓ บันทึกคะแนนสำเร็จ';
   }catch(e){if(el)el.textContent='บันทึกคะแนนไม่สำเร็จ: '+e.message}
 }
+const LS_KEY='taboo_cats_v1';
+function saveLocalCats(){try{localStorage.setItem(LS_KEY,JSON.stringify(categories.filter(c=>c.mod).map(c=>({name:c.name,words:c.words}))))}catch(_e){}}
+function applyLocalCats(){
+  let saved=[];try{saved=JSON.parse(localStorage.getItem(LS_KEY)||'[]')}catch(_e){}
+  saved.forEach(s=>{
+    if(!s||!s.name||!Array.isArray(s.words))return;
+    const item={name:String(s.name),words:s.words.map(String),isLocal:true,mod:true};
+    const i=categories.findIndex(c=>c.name===item.name);
+    if(i>=0){if(categories[i].isLocal)categories[i]=item}else categories.push(item);
+  });
+}
+applyLocalCats();
+let mgrSel='';
+const isDefaultCat=n=>DEFAULT_CATEGORIES.some(d=>d.name===n);
+function parseWords(t){return [...new Set(String(t||'').split(/[,\n，、]+/).map(x=>x.trim().slice(0,24)).filter(Boolean))]}
+function catChanged(){saveLocalCats();hostState()}
+function renderCatChips(){
+  const c=categories.find(x=>x.name===mgrSel);if(!c)return;
+  const f=($('catFilter').value||'').trim();
+  const ed=!!c.isLocal;
+  $('catChips').innerHTML=c.words.map((w,i)=>({w,i})).filter(o=>!f||o.w.includes(f)).map(o=>`<span style="background:#3a2556;border:1px solid #8a4c8d;border-radius:999px;padding:4px 10px;font-size:13px">${esc(o.w)}${ed?`<b data-rm="${o.i}" style="cursor:pointer;margin-left:6px;color:#ff6b8a">×</b>`:''}</span>`).join('')||'<span class="small">ไม่มีคำ</span>';
+}
+function catManager(){
+  if(!isHost)return;
+  if(!categories.some(c=>c.name===mgrSel))mgrSel=categories[0]?.name||'';
+  const c=categories.find(x=>x.name===mgrSel);
+  const ed=!!c?.isLocal,isDef=isDefaultCat(mgrSel);
+  const ta='width:100%;background:#1a1028;color:inherit;border:1px solid #8a4c8d;border-radius:12px;padding:10px;font:inherit';
+  $('modalRoot').innerHTML=`<div class="modalback"><div class="modal" style="width:min(640px,100%);max-height:88vh;overflow:auto">
+  <h2>⚙ จัดการหมวดหมู่และคำ</h2>
+  <div class="field"><label>เลือกหมวด</label><select id="catSel">${categories.map(x=>`<option value="${esc(x.name)}" ${x.name===mgrSel?'selected':''}>${esc(x.name)} (${x.words.length})${x.isLocal?'':' · จากฐานข้อมูล'}</option>`).join('')}</select></div>
+  <div class="small" style="margin:6px 0;color:${c&&c.words.length<10?'#ffd166':'inherit'}">${!c?'':(!ed?'หมวดนี้มาจากฐานข้อมูล ดูได้อย่างเดียว':(c.words.length<10?'คำน้อยกว่า 10 คำ ควรเพิ่มเพื่อให้สุ่มได้ไม่ซ้ำ':'แตะ × เพื่อลบคำ'))}</div>
+  <div class="field"><input id="catFilter" placeholder="ค้นหาคำในหมวดนี้"></div>
+  <div id="catChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;max-height:220px;overflow:auto"></div>
+  ${ed?`<textarea id="catAddInput" rows="2" style="${ta}" placeholder="เพิ่มคำ (หลายคำได้ คั่นด้วย , หรือขึ้นบรรทัดใหม่)"></textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="catAddBtn">＋ เพิ่มคำ</button>${isDef?'<button class="secondary" id="catResetOne">↺ รีเซ็ตหมวดนี้</button>':''}${!isDef?'<button class="danger" id="catDel">🗑 ลบหมวดนี้</button>':''}</div>`:''}
+  <h3 style="margin-top:20px">＋ สร้างหมวดของคุณเอง</h3>
+  <div class="field"><input id="newCatName" maxlength="20" placeholder="ชื่อหมวด เช่น คำของกลุ่มเรา"></div>
+  <textarea id="newCatWords" rows="2" style="${ta}" placeholder="คำในหมวด คั่นด้วย , หรือขึ้นบรรทัดใหม่"></textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="newCatBtn">สร้างหมวด</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px"><button class="danger" id="catResetAll">↺ รีเซ็ตทั้งหมดเป็นค่าเริ่มต้น</button><button class="secondary" id="catClose">ปิด</button></div>
+  </div></div>`;
+  renderCatChips();
+  $('catSel').onchange=e=>{mgrSel=e.target.value;catManager()};
+  $('catFilter').oninput=renderCatChips;
+  $('catChips').onclick=e=>{
+    const i=e.target.dataset?.rm;if(i===undefined||!c||!ed)return;
+    c.words.splice(+i,1);c.mod=true;catChanged();catManager();
+  };
+  if(ed){
+    $('catAddBtn').onclick=()=>{
+      const add=parseWords($('catAddInput').value).filter(w=>!c.words.includes(w));
+      if(!add.length)return toast('ไม่มีคำใหม่ให้เพิ่ม');
+      c.words.push(...add);c.mod=true;catChanged();catManager();toast('เพิ่ม '+add.length+' คำ');
+    };
+    if(isDef)$('catResetOne').onclick=()=>{
+      const i=categories.findIndex(x=>x.name===mgrSel);
+      categories[i]=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES.find(d=>d.name===mgrSel)));
+      catChanged();catManager();toast('รีเซ็ตหมวดนี้แล้ว');
+    };
+    if(!isDef)$('catDel').onclick=()=>{
+      categories=categories.filter(x=>x.name!==mgrSel);
+      players.forEach(p=>{if(Array.isArray(p.modeCategories))p.modeCategories=p.modeCategories.filter(n=>n!==mgrSel)});
+      catChanged();catManager();toast('ลบหมวดแล้ว');
+    };
+  }
+  $('newCatBtn').onclick=()=>{
+    const name=$('newCatName').value.trim(),words=parseWords($('newCatWords').value);
+    if(!name)return toast('ตั้งชื่อหมวดก่อน');
+    if(categories.some(x=>x.name===name))return toast('มีหมวดชื่อนี้แล้ว');
+    if(!words.length)return toast('ใส่คำอย่างน้อย 1 คำ');
+    categories.push({name,words,isLocal:true,mod:true});
+    players.forEach(p=>{if(Array.isArray(p.modeCategories))p.modeCategories.push(name)});
+    mgrSel=name;catChanged();catManager();toast('สร้างหมวด “'+name+'” แล้ว');
+  };
+  let armed=false;
+  $('catResetAll').onclick=async()=>{
+    if(!armed){armed=true;$('catResetAll').textContent='กดอีกครั้งเพื่อยืนยันรีเซ็ตทั้งหมด';setTimeout(()=>{armed=false;const b=$('catResetAll');if(b)b.textContent='↺ รีเซ็ตทั้งหมดเป็นค่าเริ่มต้น'},4000);return}
+    try{localStorage.removeItem(LS_KEY)}catch(_e){}
+    categories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    await loadCustomCategoriesFromDB();
+    players.forEach(p=>{p.modeCategories=categories.map(x=>x.name)});
+    hostState();catManager();toast('รีเซ็ตเป็นค่าเริ่มต้นแล้ว');
+  };
+  $('catClose').onclick=()=>{$('modalRoot').innerHTML=''};
+}
+$('manageCatsBtn').onclick=catManager;
 function setNet(ok){
   let b=$('netBanner');
   if(!b){b=document.createElement('div');b.id='netBanner';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;padding:8px 12px;text-align:center;font-weight:700;background:#ff4d6d;color:#fff;font-size:14px;display:none';b.textContent='⚠ การเชื่อมต่อหลุด กำลังเชื่อมต่อใหม่...';document.body.appendChild(b)}
@@ -375,6 +470,7 @@ function updateLobby(){
   const sel=Array.isArray(me()?.modeCategories)?me().modeCategories:categories.map(c=>c.name);
   $('modeOptions').innerHTML=categories.map(c=>`<label class="mode-choice ${sel.includes(c.name)?'active':''}"><input type="checkbox" data-mode="${esc(c.name)}" ${sel.includes(c.name)?'checked':''}> ${esc(c.name)} <span class="cnt">(${c.words.length})</span></label>`).join('');
   $('modeSummary').textContent=`เลือกอยู่ ${sel.length} หมวด`;
+  $('manageCatsBtn').classList.toggle('hidden',!isHost);
 }
 function updateModeSelection(){
   const sel=$$('input[data-mode]:checked').map(x=>x.dataset.mode);
